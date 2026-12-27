@@ -1,0 +1,16 @@
+# В контекст сборки Docker отправляем только нужное:
+# меньше контекст — быстрее сборка, и секреты не попадут в образ.
+.git
+.github
+.idea
+.vscode
+.venv
+**/__pycache__
+**/*.test
+bin
+dist
+docs
+web
+.env
+.env.*
+!.env.example

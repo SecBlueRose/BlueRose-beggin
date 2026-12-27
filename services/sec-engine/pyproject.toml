@@ -1,0 +1,31 @@
+# Описание Python-проекта Security Engine (стандарт PEP 621).
+# Установка для разработки (из папки services/sec-engine):
+#   pip install -e ".[dev]"
+
+[project]
+name = "aegis-sec-engine"
+version = "0.1.0"
+description = "Aegis Security Engine: парсинг логов, запуск SAST/SCA-сканеров, генерация отчётов"
+requires-python = ">=3.11"
+# Библиотеки, нужные самому сервису (например, "fastapi"), добавляются сюда.
+dependencies = []
+
+[project.optional-dependencies]
+# Инструменты только для разработки: тесты и линтер.
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# Устанавливается только пакет app (папка tests в установку не попадает).
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Чтобы `import app` работал в тестах даже без установки пакета.
+pythonpath = ["."]

@@ -1,32 +1,43 @@
-@"
-# Binaries & Executables
+# --- Сборка: бинарники и артефакты ---
+bin/
+dist/
 *.exe
 *.dll
 *.so
 *.dylib
-bin/
-dist/
-
-# Go
-vendor/
+*.test
 *.out
 
-# Python
+# --- Go ---
+vendor/
+go.work
+go.work.sum
+
+# --- Python ---
 __pycache__/
 *.py[cod]
-*$py.class
-venv/
 .venv/
+venv/
 *.egg-info/
-*.pyc
+services/*/build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# IDE & OS
+# --- Переменные окружения: секреты в git не попадают ---
+.env
+.env.*
+!.env.example
+
+# --- IDE и ОС ---
 .idea/
 .vscode/
-.DS_Store
 *.swp
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# Environment variables
-.env
-.env.local
-"@ | Out-File -FilePath .gitignore -Encoding utf8
+# --- Логи ---
+*.log

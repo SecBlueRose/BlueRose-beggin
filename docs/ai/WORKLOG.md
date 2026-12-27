@@ -1,0 +1,76 @@
+# Aegis — журнал работ
+
+Инженерный журнал: что сделано, почему, как проверено, что осталось.
+Новые записи — сверху.
+
+---
+
+## 2026-12-18 — Go-часть MVP: Core API, CLI, Vault, Monitor
+
+**Цель:** реализовать по [PRD](../PRD.md) всё, что относится к Go:
+FR-1 (Core API), FR-2 (CLI), FR-3 (Vault), FR-4 (Monitor) + Docker Compose (NFR).
+FR-5 (Shield) по ADR 0001 — зона Python sec-engine, FR-6 — web; не трогались.
+
+### Что сделано
+
+**Core API** (`services/core-api`)
+| Слой | Файлы | Что внутри |
+|---|---|---|
+| config | `config.go` | PORT, ENV, токен, ключ Vault, TTL, DOCKER_HOST; валидация, fail-fast в production |
+| model | `errors.go`, `secret.go`, `monitor.go` | доменные ошибки (NotFound/InvalidArgument/Unavailable), DTO |
+| repository | `secret_memory.go`, `docker.go` | in-memory хранилище секретов; read-only клиент Docker Engine API |
+| service | `cipher.go`, `vault.go`, `monitor.go` | AES-256-GCM; логика Vault (TTL, валидация, janitor); Monitor + системные метрики |
+| middleware | `middleware.go` | Logging, Recover, SecurityHeaders, BearerAuth, Chain |
+| handler | `router.go`, `respond.go`, `vault.go`, `monitor.go` | маршруты, JSON, маппинг ошибок → HTTP-статусы |
+| cmd | `server/main.go` | сборка зависимостей, таймауты, graceful shutdown, режим `healthcheck` |
+
+**CLI** (`clients/cli`): `api/client.go` (HTTP-клиент), `formatter/formatter.go`
+(таблицы/JSON), `commands/{root,vault,monitor}.go`.
+
+**Инфраструктура:** `services/core-api/Dockerfile` (multi-stage, distroless nonroot),
+`docker-compose.yml` (харденинг), `.dockerignore`, `.env.example`, `scripts/dev-up.sh`,
+CI: gofmt, `go test -race`, сборка Docker-образа.
+
+**Документация:** ADR 0002, этот журнал, PROJECT_STATE.md, README (API и CLI).
+
+### API
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/healthz` | живость (без токена) |
+| GET | `/api/v1/system` | метрики процесса/хоста, статус Docker |
+| GET | `/api/v1/secrets` | список секретов без значений |
+| PUT | `/api/v1/secrets/{name}` | `{"value":"...","ttl":"1h"}` — сохранить |
+| GET | `/api/v1/secrets/{name}` | прочитать значение |
+| DELETE | `/api/v1/secrets/{name}` | удалить (204) |
+| GET | `/api/v1/containers?all=true` | контейнеры Docker |
+| GET | `/api/v1/containers/{id}/logs?tail=100` | логи контейнера |
+
+### Как проверено
+* `go vet ./...`, `gofmt -l .` — чисто; `go test ./...` — все 8 пакетов с тестами зелёные.
+* Тесты по слоям: табличные тесты конфига; шифр (round-trip, подмена шифротекста,
+  чужой AAD, чужой ключ); Vault с «поддельными часами» (TTL без sleep);
+  клиент Docker против фейкового Docker Engine (кадры логов, TTY, 404, path traversal);
+  HTTP сквозь настоящий Vault (жизненный цикл секрета, 400/401/404/405/503);
+  CLI целиком через `Run()` против фейкового сервера.
+* Ручной e2e: собранные `core-api.exe` + `aegis-cli.exe` — health, put/list/get,
+  истечение TTL (2s), 401 без токена, 400 на плохое имя, 503 без Docker,
+  security-заголовки в ответе.
+* `docker compose config` — валиден.
+
+### Что НЕ проверено (и почему)
+* `docker build` и Monitor на живом Docker — Docker Desktop не был запущен.
+  Проверить: `docker compose up --build -d`, затем `aegis-cli monitor ps`.
+* `go test -race` локально — на Windows нет gcc (cgo). Добавлен в CI.
+
+### Решения
+См. [ADR 0002](../adr/0002-go-mvp-implementation.md): stdlib без зависимостей,
+AES-GCM + AAD, in-memory store, read-only docker.sock, constant-time токен.
+
+### Подводные камни, на которые наступать не надо
+* **nil-интерфейс в Go.** `var x Iface = (*T)(nil)` — это НЕ nil. В `main.go`
+  DockerClient присваивается интерфейсу только при успешном создании.
+* **Логи Docker без TTY** приходят мультиплексированными (8-байтовые заголовки),
+  с TTY — сырым текстом. Поэтому перед чтением логов делается inspect.
+* **`flag` останавливается на первом позиционном аргументе** — `parseArgs`
+  в `commands/root.go` позволяет писать флаги в любом месте.
+* **`:ro` на docker.sock** не делает Docker API read-only — защищает только код клиента.

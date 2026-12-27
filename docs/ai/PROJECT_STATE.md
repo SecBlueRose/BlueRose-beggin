@@ -1,0 +1,60 @@
+# Aegis — Project Snapshot
+
+> Журнал работ (что, почему, как проверено): [WORKLOG.md](WORKLOG.md).
+> Решения по Go-части: [ADR 0002](../adr/0002-go-mvp-implementation.md).
+
+## 1. Текущая структура (реально существующие файлы)
+- `go.mod` — один модуль `aegis` на весь репозиторий, внешних зависимостей нет
+- `docker-compose.yml`, `.dockerignore`, `.env.example` — запуск среды одной командой
+- **clients/cli** — `aegis-cli` ✅
+  - `cmd/aegis-cli/main.go` — точка входа
+  - `internal/commands/` — `root.go` (флаги, диспетчер), `vault.go`, `monitor.go` + тесты
+  - `internal/api/client.go` — HTTP-клиент Core API + тесты
+  - `internal/formatter/formatter.go` — таблицы, JSON, форматы времени/размеров + тесты
+- **services/core-api** — Core REST API ✅
+  - `cmd/server/main.go` — сборка зависимостей, graceful shutdown, `healthcheck`
+  - `Dockerfile` — multi-stage, distroless nonroot
+  - `internal/config/` — переменные окружения + валидация
+  - `internal/model/` — `errors.go`, `secret.go`, `monitor.go`
+  - `internal/repository/` — `secret_memory.go`, `docker.go`
+  - `internal/service/` — `cipher.go`, `vault.go`, `monitor.go`
+  - `internal/middleware/middleware.go` — логи, recover, заголовки, auth
+  - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`
+- **services/sec-engine** (Python) — заглушки ⏳
+- **web** — заглушки ⏳
+- **scripts** — `dev-up.sh` ✅, `bootstrap.sh` ⏳, `install-hooks.sh` ⏳
+- `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, docker build, Python
+
+## 2. Что работает (статус по PRD)
+| ID | Модуль | Статус |
+|---|---|---|
+| FR-1 | Core API | ✅ REST API, токен, логи, graceful shutdown |
+| FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
+| FR-3 | Vault | ✅ AES-256-GCM, TTL, in-memory |
+| FR-4 | Monitor | ✅ код + тесты; ⚠ не проверен на живом Docker |
+| FR-5 | Shield | ⏳ Python sec-engine + `install-hooks.sh` |
+| FR-6 | Web UI | ⏳ |
+
+## 3. Следующие шаги
+1. Запустить Docker Desktop: `docker compose up --build -d` → `aegis-cli monitor ps`
+   (проверка FR-4 вживую и сборки образа).
+2. FR-5 Shield: сканер секретов в sec-engine + pre-commit хук в `install-hooks.sh`.
+3. FR-6 Web UI: дашборд к уже готовому API (потребуется CORS или раздача web из core-api).
+
+## 4. Технический долг
+- Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL
+  за тем же интерфейсом `service.SecretStore`.
+- Один общий токен API, без ролей и ротации.
+- Нет rate limiting (подбор токена) — добавить middleware.
+- Docker через `npipe://` (Windows-хост без контейнера) не поддерживается.
+- Ввод секрета в терминале виден на экране (скрытый ввод требует `golang.org/x/term`).
+- Нет ключевой ротации для `AEGIS_VAULT_KEY`.
+
+## 5. Контекст и архитектурные решения
+- Монорепозиторий на Go + Python + Web UI.
+- Go Standard Layout (cmd/internal). Один Go-модуль; путь импорта = `aegis/` + путь до папки.
+- Слои Core API: handler → service → repository; общие структуры — в model.
+  Интерфейсы объявляются там, где используются (service, handler).
+- Доменные ошибки в `model/errors.go`; handler переводит их в HTTP-статусы.
+- Только stdlib, без внешних зависимостей (ADR 0002).
+- Python-сервис: пакет `app/`, зависимости в `pyproject.toml`, тесты в `tests/`.

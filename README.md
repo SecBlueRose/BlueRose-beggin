@@ -1,0 +1,114 @@
+# Aegis
+
+Учебная DevSecOps-платформа: консольный клиент, микросервисный backend,
+сканеры безопасности и веб-дашборд в стиле JetBrains IDE.
+
+- Требования к продукту: [docs/PRD.md](docs/PRD.md)
+- Выбор стека и архитектуры: [docs/adr/0001-tech-stack-architecture.md](docs/adr/0001-tech-stack-architecture.md)
+- Реализация Go-части: [docs/adr/0002-go-mvp-implementation.md](docs/adr/0002-go-mvp-implementation.md)
+- Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
+- Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
+
+> Статус: Go-часть MVP готова — Core API, `aegis-cli`, Aegis Vault, Aegis Monitor.
+> Security Engine (Python, Aegis Shield) и Web UI — в разработке.
+
+## Структура репозитория
+
+```text
+aegis/
+├── clients/
+│   └── cli/                     # aegis-cli — консольный клиент (Go)
+│       ├── cmd/aegis-cli/       #   точка входа: main.go
+│       └── internal/
+│           ├── commands/        #   команды: root, vault, monitor
+│           ├── api/             #   HTTP-клиент к Core API
+│           └── formatter/       #   вывод в терминал
+├── services/
+│   ├── core-api/                # Core REST API (Go)
+│   │   ├── cmd/server/          #   точка входа: main.go
+│   │   └── internal/
+│   │       ├── config/          #   настройки из переменных окружения
+│   │       ├── handler/         #   HTTP-обработчики
+│   │       ├── middleware/      #   логирование, аутентификация и т.п.
+│   │       ├── service/         #   бизнес-логика
+│   │       ├── repository/      #   доступ к данным
+│   │       └── model/           #   структуры данных
+│   └── sec-engine/              # Security Engine (Python)
+│       ├── app/
+│       │   ├── core/            #   конфигурация
+│       │   ├── parsers/         #   разбор логов и отчётов
+│       │   ├── scanners/        #   запуск SAST/SCA-сканеров
+│       │   └── reporters/       #   генерация отчётов
+│       ├── tests/
+│       └── pyproject.toml
+├── web/                         # Web UI: HTML/CSS/JS
+├── scripts/                     # bash-скрипты: bootstrap, dev-up, git-хуки
+├── docs/                        # PRD, ADR, заметки для работы с ИИ (docs/ai)
+├── .github/workflows/ci.yml     # CI: сборка и тесты
+└── go.mod                       # один Go-модуль «aegis» на весь репозиторий
+```
+
+## Правила
+
+- **Go.** Один модуль на весь репозиторий (`go.mod` в корне). В `cmd/<имя>/main.go`
+  только запуск, вся логика — в `internal/`. Код из `internal/` одного сервиса
+  нельзя импортировать из другого: Go сам следит за изоляцией.
+  Тесты лежат рядом с кодом: `config.go` → `config_test.go`.
+- **Python.** Код сервиса — в пакете `app/`, тесты — в `tests/`,
+  зависимости — в `pyproject.toml`.
+- **Секреты** — только в переменных окружения или в `.env` (он в `.gitignore`), никогда в коде.
+
+## Запуск и проверка
+
+Нужны Go 1.27+ и Python 3.11+. Команды выполняются из корня репозитория.
+
+```bash
+# Go: проверка, сборка и тесты всего Go-кода
+go vet ./...
+go build ./...
+go test ./...
+
+# Запуск сервера (в development токен и ключ можно не задавать)
+AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
+
+# CLI в другом терминале
+export AEGIS_TOKEN=devtoken            # PowerShell: $env:AEGIS_TOKEN="devtoken"
+go run ./clients/cli/cmd/aegis-cli help
+```
+
+Или всё в Docker одной командой (настройки — в `.env`, шаблон `.env.example`):
+
+```bash
+cp .env.example .env    # заполнить AEGIS_API_TOKEN и AEGIS_VAULT_KEY
+./scripts/dev-up.sh     # = docker compose up --build -d
+```
+
+### aegis-cli
+
+```bash
+aegis-cli health                                        # сервер доступен?
+echo -n 's3cr3t' | aegis-cli vault put db-pass --ttl 30m # значение — из stdin
+aegis-cli vault list                                    # имена и срок жизни, без значений
+aegis-cli vault get db-pass                             # печатает только значение
+aegis-cli vault delete db-pass
+aegis-cli monitor ps --all                              # контейнеры Docker
+aegis-cli monitor logs aegis-core-api --tail 50
+aegis-cli monitor system                                # метрики сервера
+aegis-cli -o json vault list                            # JSON для скриптов и jq
+```
+
+Адрес сервера — `--server` или `AEGIS_SERVER` (по умолчанию `http://localhost:8080`),
+токен — `AEGIS_TOKEN`. Описание REST API — в [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md#api).
+
+```powershell
+# Python (Windows PowerShell); в Linux/macOS вместо Activate.ps1: source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+
+cd services/sec-engine
+pip install -e ".[dev]"
+ruff check .
+pytest
+```
+
+Те же проверки запускает CI на каждый push в `main` и на каждый pull request.

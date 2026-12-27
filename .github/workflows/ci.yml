@@ -1,0 +1,54 @@
+# CI: на каждый push в main и на каждый pull request проверяем,
+# что весь код собирается, а тесты проходят.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Принцип минимальных привилегий: токену CI нужно только читать код.
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go (CLI + Core API)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          # Версия Go берётся из go.mod, чтобы CI и локальная сборка совпадали.
+          # Пока нет go.sum (нет зависимостей), setup-go пишет warning про кэш — это нормально.
+          go-version-file: go.mod
+      - name: gofmt
+        # gofmt -l печатает неотформатированные файлы; если список не пуст — ошибка.
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go build ./...
+      # -race включает детектор гонок данных (важно: сервер многопоточный).
+      - run: go test -race ./...
+
+  docker:
+    name: Docker image (Core API)
+    runs-on: ubuntu-latest
+    needs: go
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f services/core-api/Dockerfile -t aegis/core-api:ci .
+
+  python:
+    name: Python (Security Engine)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/sec-engine
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest

@@ -1,0 +1,41 @@
+# Вся среда Aegis одной командой (NFR из PRD):
+#   docker compose up --build -d
+#
+# Настройки и секреты — в файле .env рядом (шаблон: .env.example).
+# Сервисы sec-engine и web появятся здесь, когда будут готовы.
+
+services:
+  core-api:
+    build:
+      context: .                              # корень: там go.mod
+      dockerfile: services/core-api/Dockerfile
+      args:
+        VERSION: ${AEGIS_VERSION:-dev}
+    image: aegis/core-api:${AEGIS_VERSION:-dev}
+    container_name: aegis-core-api
+    restart: unless-stopped
+    # Публикуем порт только на localhost хоста: снаружи API недоступен.
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+      ENV: ${ENV:-development}
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      # Aegis Monitor читает список контейнеров и логи через Docker API.
+      # ВНИМАНИЕ: доступ к docker.sock равносилен root на хосте, а флаг :ro
+      # защищает только файл сокета, но НЕ ограничивает запросы к API.
+      # Поэтому клиент в core-api умеет только GET-запросы.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # Пользователь nonroot должен состоять в группе-владельце сокета.
+    # Узнать GID на Linux: stat -c %g /var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-0}"
+    # Харденинг контейнера:
+    read_only: true                           # файловая система только для чтения
+    cap_drop: [ALL]                           # никаких Linux capabilities
+    security_opt:
+      - no-new-privileges:true                # запрет повышения привилегий (setuid)
