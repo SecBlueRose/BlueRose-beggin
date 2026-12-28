@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -102,6 +104,32 @@ func TestVaultPutFromStdin(t *testing.T) {
 	}
 	if fs.lastTTL != "30m" || !strings.Contains(out, `"db" saved`) {
 		t.Errorf("ttl=%q out=%q", fs.lastTTL, out)
+	}
+}
+
+// aegis-cli vault put db < secret.txt: настоящий файл, а не строка, как в тесте выше.
+func TestVaultPutFromFile(t *testing.T) {
+	srv, fs := newFakeServer(t)
+	path := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(path, []byte("line one\nline two\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+
+	var out, errOut bytes.Buffer
+	args := []string{"--server", srv.URL, "--token", "tok", "vault", "put", "db"}
+	if code := Run(context.Background(), args, file, &out, &errOut); code != 0 {
+		t.Fatalf("code=%d stderr=%s", code, errOut.String())
+	}
+	if fs.secrets["db"] != "line one\nline two" {
+		t.Errorf("stored %q", fs.secrets["db"])
+	}
+	if errOut.Len() != 0 {
+		t.Errorf("a file needs no prompt, got %q", errOut.String())
 	}
 }
 

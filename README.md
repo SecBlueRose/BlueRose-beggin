@@ -141,7 +141,8 @@ AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 
 ```bash
 aegis-cli health                                        # сервер доступен?
-echo -n 's3cr3t' | aegis-cli vault put db-pass --ttl 30m # значение — из stdin
+aegis-cli vault put db-pass --ttl 30m                   # спросит секрет, на экране его не видно
+aegis-cli vault put tls-key < key.pem                   # секрет из файла (не в PowerShell)
 aegis-cli vault list                                    # имена и срок жизни, без значений
 aegis-cli vault get db-pass                             # печатает только значение
 aegis-cli vault delete db-pass
