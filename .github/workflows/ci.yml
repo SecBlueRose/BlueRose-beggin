@@ -52,3 +52,5 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
+      # Aegis Shield: ищем секреты во всём репозитории (на случай, если хук обошли).
+      - run: python -m app.scanners.secret_scanner --all

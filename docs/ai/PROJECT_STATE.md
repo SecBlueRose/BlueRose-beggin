@@ -20,10 +20,11 @@
   - `internal/service/` — `cipher.go`, `vault.go`, `monitor.go`
   - `internal/middleware/middleware.go` — логи, recover, заголовки, auth
   - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`
-- **services/sec-engine** (Python) — заглушки ⏳
+- **services/sec-engine** (Python) — сканер секретов ✅, остальное заглушки ⏳
+  - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`) + тесты
 - **web** — заглушки ⏳
-- **scripts** — `dev-up.sh` ✅, `bootstrap.sh` ⏳, `install-hooks.sh` ⏳
-- `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, docker build, Python
+- **scripts** — `dev-up.sh` ✅, `install-hooks.sh` ✅ (pre-commit), `bootstrap.sh` ⏳
+- `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, docker build, Python, скан секретов
 
 ## 2. Что работает (статус по PRD)
 | ID | Модуль | Статус |
@@ -32,14 +33,13 @@
 | FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
 | FR-3 | Vault | ✅ AES-256-GCM, TTL, in-memory |
 | FR-4 | Monitor | ✅ код + тесты; ⚠ не проверен на живом Docker |
-| FR-5 | Shield | ⏳ Python sec-engine + `install-hooks.sh` |
+| FR-5 | Shield | ✅ сканер секретов, pre-commit хук, шаг в CI |
 | FR-6 | Web UI | ⏳ |
 
 ## 3. Следующие шаги
 1. Запустить Docker Desktop: `docker compose up --build -d` → `aegis-cli monitor ps`
    (проверка FR-4 вживую и сборки образа).
-2. FR-5 Shield: сканер секретов в sec-engine + pre-commit хук в `install-hooks.sh`.
-3. FR-6 Web UI: дашборд к уже готовому API (потребуется CORS или раздача web из core-api).
+2. FR-6 Web UI: дашборд к уже готовому API (потребуется CORS или раздача web из core-api).
 
 ## 4. Технический долг
 - Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL
@@ -49,6 +49,7 @@
 - Docker через `npipe://` (Windows-хост без контейнера) не поддерживается.
 - Ввод секрета в терминале виден на экране (скрытый ввод требует `golang.org/x/term`).
 - Нет ключевой ротации для `AEGIS_VAULT_KEY`.
+- Shield не проверяет историю git, двоичные файлы и UTF-16; пароли без цифр пропускает.
 
 ## 5. Контекст и архитектурные решения
 - Монорепозиторий на Go + Python + Web UI.

@@ -9,8 +9,8 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: Go-часть MVP готова — Core API, `aegis-cli`, Aegis Vault, Aegis Monitor.
-> Security Engine (Python, Aegis Shield) и Web UI — в разработке.
+> Статус: готовы Go-часть MVP (Core API, `aegis-cli`, Aegis Vault, Aegis Monitor)
+> и Aegis Shield (поиск секретов). Остальной Security Engine и Web UI — в разработке.
 
 ## Структура репозитория
 
@@ -109,6 +109,21 @@ cd services/sec-engine
 pip install -e ".[dev]"
 ruff check .
 pytest
+```
+
+### Aegis Shield
+
+Проверяет каждый коммит на пароли, токены и ключи. Установить один раз после `git clone`
+(в Windows — из Git Bash):
+
+```bash
+./scripts/install-hooks.sh
+```
+
+Проверить весь репозиторий вручную (из `services/sec-engine`):
+
+```bash
+python -m app.scanners.secret_scanner --all
 ```
 
 Те же проверки запускает CI на каждый push в `main` и на каждый pull request.
