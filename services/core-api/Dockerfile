@@ -29,6 +29,9 @@ RUN CGO_ENABLED=0 go build -trimpath \
 # distroless/static: только CA-сертификаты, tzdata и пользователь nonroot.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/core-api /core-api
+# Файлы веб-дашборда. Путь абсолютный: рабочая папка в образе — не корень.
+COPY web /web
+ENV AEGIS_WEB_DIR=/web
 
 # Никогда не запускаем сервис от root.
 USER nonroot:nonroot

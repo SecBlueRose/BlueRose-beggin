@@ -44,6 +44,12 @@ type Config struct {
 	// DockerHost (DOCKER_HOST) — адрес Docker Engine API для Aegis Monitor,
 	// например unix:///var/run/docker.sock или tcp://127.0.0.1:2375.
 	DockerHost string
+
+	// WebDir (AEGIS_WEB_DIR) — папка с файлами веб-дашборда (HTML, CSS, JS).
+	// Путь "web" относительный: он отсчитывается от папки, из которой запущен
+	// сервер, поэтому запускать его нужно из корня репозитория.
+	// Пустая строка = дашборд выключен, работает только API.
+	WebDir string
 }
 
 // IsProduction сообщает, запущен ли сервер в боевом окружении.
@@ -58,6 +64,7 @@ func Load() (*Config, error) {
 		Env:        getEnv("ENV", EnvDevelopment),
 		APIToken:   getEnv("AEGIS_API_TOKEN", ""),
 		DockerHost: getEnv("DOCKER_HOST", "unix:///var/run/docker.sock"),
+		WebDir:     getEnv("AEGIS_WEB_DIR", "web"),
 	}
 
 	// errors.Join собирает все найденные ошибки, чтобы пользователь увидел

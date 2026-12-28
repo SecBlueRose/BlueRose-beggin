@@ -1,2 +1,260 @@
-/* Тема Darcula (тёмная тема JetBrains IDE) для дашборда Aegis.
-   TODO: цвета, шрифты и сетка панелей. */
+/* Тема Darcula (тёмная тема JetBrains IDE) для дашборда Aegis:
+   цвета, шрифты и вид элементов. Расположение блоков — в layout.css. */
+
+/* --- Цвета и шрифты: меняются в одном месте --- */
+:root {
+  color-scheme: dark; /* полосы прокрутки и списки браузера тоже тёмные */
+
+  --bg-editor: #1e1f22;   /* рабочая область */
+  --bg-panel: #2b2d30;    /* шапка, меню, строка состояния */
+  --bg-hover: #393b40;
+  --bg-selected: #2e436e;
+  --border: #43454a;
+
+  --text: #dfe1e5;
+  --text-muted: #9da0a8;
+
+  --accent: #2e66d9;
+  --accent-hover: #3573ec;
+  --focus: #6b9bfa;
+
+  /* Цвета статусов */
+  --ok: #6aab73;
+  --warn: #e0b45c;
+  --error: #f07178;
+
+  --font-ui: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-code: "JetBrains Mono", Consolas, Menlo, monospace;
+}
+
+/* --- Основа --- */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Атрибут hidden должен побеждать любой display, заданный ниже. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg-editor);
+  color: var(--text);
+  font: 13px/1.5 var(--font-ui);
+}
+
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, h3 { font-size: 13px; font-weight: 600; }
+
+code, pre, .code { font-family: var(--font-code); font-size: 12.5px; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.muted { color: var(--text-muted); }
+
+/* --- Каркас --- */
+.toolbar, .sidebar, .statusbar { background: var(--bg-panel); }
+.toolbar { border-bottom: 1px solid var(--bg-editor); }
+.sidebar { border-right: 1px solid var(--bg-editor); }
+.panel-header { border-bottom: 1px solid var(--bg-hover); }
+
+.statusbar {
+  border-top: 1px solid var(--bg-editor);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.project-badge {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nav-item {
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--bg-hover); }
+.nav-item[aria-current="page"] { background: var(--bg-selected); }
+
+/* --- Кнопки --- */
+.button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:hover { background: var(--bg-hover); }
+.button:disabled { opacity: .5; cursor: default; }
+
+.button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.button.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+.button.danger { color: var(--error); }
+
+/* Маленькая кнопка внутри строки таблицы */
+.button.small { height: 22px; padding: 0 8px; font-size: 12px; }
+
+/* --- Поля ввода --- */
+.input {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-editor);
+  color: var(--text);
+  font: inherit;
+}
+textarea.input { height: auto; padding: 5px 8px; resize: vertical; }
+.input:focus { border-color: var(--focus); outline: 1px solid var(--focus); outline-offset: 0; }
+
+.field { display: grid; gap: 4px; }
+.field-label { color: var(--text-muted); }
+
+.checkbox { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.checkbox input { margin: 0; accent-color: var(--accent); }
+
+/* --- Таблицы --- */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  position: sticky; /* заголовок остаётся на месте при прокрутке */
+  top: 0;
+  background: var(--bg-editor);
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: left;
+}
+.table th, .table td {
+  height: 30px;
+  padding: 3px 12px 3px 0;
+  border-bottom: 1px solid var(--bg-hover);
+  white-space: nowrap;
+}
+.table .actions { padding-right: 0; text-align: right; }
+
+/* --- Статусы: цвет всегда дублируется текстом рядом --- */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.dot.ok { background: var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.error { background: var(--error); }
+
+.error-text { color: var(--error); }
+
+/* --- Сообщение вместо данных: пусто, ошибка, нет доступа --- */
+.message { padding: 40px 16px; text-align: center; }
+.message p { max-width: 52ch; margin: 4px auto 0; }
+
+/* --- Окна --- */
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .5);
+}
+.dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dialog form { display: grid; gap: 12px; }
+.dialog > .dialog-buttons { margin-top: 16px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+/* Опасная кнопка стоит отдельно слева, чтобы не нажать её случайно. */
+.dialog-buttons .danger { margin-right: auto; }
+
+/* --- Список свойств «название — значение» (раздел «Система») --- */
+.properties { max-width: 560px; }
+.properties h3 { padding-bottom: 4px; border-bottom: 1px solid var(--bg-hover); }
+.properties dl {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 8px 0 20px;
+}
+.properties dt { color: var(--text-muted); }
+.properties dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums; /* цифры одной ширины не «прыгают» */
+}
+
+/* --- Раздел «Секреты» --- */
+.form {
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+}
+.form-buttons { display: flex; gap: 8px; }
+
+/* Точки вместо букв, как в поле пароля. */
+.masked { -webkit-text-security: disc; }
+
+/* Длинное имя переносится, а не растягивает таблицу. */
+.table .name { white-space: normal; overflow-wrap: anywhere; }
+.table .ttl { font-variant-numeric: tabular-nums; }
+
+.secret-value {
+  max-height: 200px;
+  margin: 4px 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: 5px;
+  background: var(--bg-panel);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* --- Раздел «Контейнеры»: логи --- */
+.logs { margin-top: 20px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.logs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+  background: var(--bg-panel);
+}
+.logs-header h3 { overflow-wrap: anywhere; }
+.logs-header .muted { margin-right: auto; }
+.logs-tail { width: auto; }
+.logs .error-text:not(:empty) { padding: 6px 10px; }
+.logs-output {
+  height: 45vh;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.log-line.stderr { color: var(--error); }

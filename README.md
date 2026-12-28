@@ -9,8 +9,8 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: готовы Go-часть MVP (Core API, `aegis-cli`, Aegis Vault, Aegis Monitor)
-> и Aegis Shield (поиск секретов). Остальной Security Engine и Web UI — в разработке.
+> Статус: готовы Go-часть MVP (Core API, `aegis-cli`, Aegis Vault, Aegis Monitor),
+> Aegis Shield (поиск секретов) и веб-дашборд. Остальной Security Engine — в разработке.
 
 ## Структура репозитория
 
@@ -62,6 +62,12 @@ aegis/
 
 Нужны Go 1.27+ и Python 3.11+. Команды выполняются из корня репозитория.
 
+После `git clone` настройте окружение одной командой (в Windows — из Git Bash):
+
+```bash
+./scripts/bootstrap.sh
+```
+
 ```bash
 # Go: проверка, сборка и тесты всего Go-кода
 go vet ./...
@@ -82,6 +88,13 @@ go run ./clients/cli/cmd/aegis-cli help
 cp .env.example .env    # заполнить AEGIS_API_TOKEN и AEGIS_VAULT_KEY
 ./scripts/dev-up.sh     # = docker compose up --build -d
 ```
+
+### Веб-дашборд
+
+Откройте http://localhost:8080 и введите токен — значение `AEGIS_API_TOKEN` сервера.
+Разделы: метрики сервера, секреты, контейнеры Docker с логами.
+
+Папку с файлами дашборда задаёт `AEGIS_WEB_DIR` (по умолчанию `web`, пусто — выключить).
 
 ### aegis-cli
 

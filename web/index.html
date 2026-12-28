@@ -4,10 +4,199 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aegis</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/darcula.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <!-- type="module" позволяет делить код на файлы через import/export.
+       Такой скрипт запускается, когда вся страница уже прочитана. -->
+  <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <!-- TODO: дашборд в стиле JetBrains IDE (FR-6) -->
-  <script src="js/app.js"></script>
+  <!-- Шапка -->
+  <header class="toolbar">
+    <span class="project-badge" aria-hidden="true">A</span>
+    <h1 class="project-name">Aegis</h1>
+    <button class="button" id="token-button" type="button">Токен</button>
+  </header>
+
+  <!-- Боковое меню. Ссылки ведут на #раздел: работают кнопка «Назад» и закладки. -->
+  <nav class="sidebar" aria-label="Разделы">
+    <a class="nav-item" href="#system" title="Система">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>
+      <span class="nav-label">Система</span>
+    </a>
+    <a class="nav-item" href="#secrets" title="Секреты">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
+      <span class="nav-label">Секреты</span>
+    </a>
+    <a class="nav-item" href="#containers" title="Контейнеры">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 5.5 3v6.4L8 14.2l-5.5-3V4.8L8 1.8Z"/><path d="m2.5 4.8 5.5 3 5.5-3M8 7.8v6.4"/></svg>
+      <span class="nav-label">Контейнеры</span>
+    </a>
+  </nav>
+
+  <!-- Рабочая область: виден только один раздел, остальные скрыты атрибутом hidden. -->
+  <main class="workspace">
+    <section class="panel" id="panel-system" aria-labelledby="title-system" hidden>
+      <header class="panel-header">
+        <h2 id="title-system">Система</h2>
+        <span class="muted">Обновляется каждые 3 секунды</span>
+      </header>
+      <div class="panel-body">
+        <div class="message" id="system-message" hidden></div>
+        <!-- Значения подставляет system.js по атрибуту data-field. -->
+        <div class="properties" id="system-content" hidden>
+          <h3>Сервер</h3>
+          <dl>
+            <dt>Версия</dt><dd data-field="version"></dd>
+            <dt>Имя хоста</dt><dd data-field="hostname"></dd>
+            <dt>Платформа</dt><dd data-field="platform"></dd>
+            <dt>Ядра процессора</dt><dd data-field="cpus"></dd>
+          </dl>
+          <h3>Работа</h3>
+          <dl>
+            <dt>Запущен</dt><dd data-field="started"></dd>
+            <dt>Время работы</dt><dd data-field="uptime"></dd>
+            <dt>Горутины</dt><dd data-field="goroutines"></dd>
+          </dl>
+          <h3>Память</h3>
+          <dl>
+            <dt>Занято сейчас</dt><dd data-field="memAlloc"></dd>
+            <dt>Получено от системы</dt><dd data-field="memSys"></dd>
+          </dl>
+          <h3>Docker</h3>
+          <dl>
+            <dt>Состояние</dt><dd><span class="dot" id="system-docker-dot"></span><span data-field="docker"></span></dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-secrets" aria-labelledby="title-secrets" hidden>
+      <header class="panel-header">
+        <h2 id="title-secrets">Секреты</h2>
+        <button class="button" id="secrets-refresh" type="button">Обновить</button>
+        <button class="button primary" id="secret-add" type="button">Добавить</button>
+      </header>
+      <div class="panel-body">
+        <form class="form" id="secret-form" autocomplete="off" hidden>
+          <label class="field">
+            <span class="field-label">Имя: латинские буквы, цифры, точка, дефис, подчёркивание</span>
+            <input class="input code" id="secret-name" required maxlength="128" pattern="[A-Za-z0-9._\-]+"
+                   title="Латинские буквы, цифры, точка, дефис, подчёркивание" spellcheck="false">
+          </label>
+          <!-- textarea, а не input: ключи бывают из нескольких строк, а input склеил бы их в одну. -->
+          <label class="field">
+            <span class="field-label">Значение</span>
+            <textarea class="input code masked" id="secret-value" rows="3" required spellcheck="false"></textarea>
+          </label>
+          <label class="checkbox"><input type="checkbox" id="secret-reveal"> Показывать значение</label>
+          <label class="field">
+            <span class="field-label">Срок жизни</span>
+            <select class="input" id="secret-ttl">
+              <option value="">По умолчанию (задан на сервере)</option>
+              <option value="30m">30 минут</option>
+              <option value="1h">1 час</option>
+              <option value="24h">1 день</option>
+              <option value="168h">7 дней</option>
+            </select>
+          </label>
+          <p class="error-text" id="secret-form-error" role="alert"></p>
+          <div class="form-buttons">
+            <button class="button primary" id="secret-save" type="submit">Сохранить</button>
+            <button class="button" id="secret-cancel" type="button">Отмена</button>
+          </div>
+        </form>
+
+        <p class="error-text" id="secrets-error" role="alert"></p>
+        <div class="message" id="secrets-message" hidden></div>
+        <table class="table" id="secrets-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Имя</th>
+              <th scope="col" class="optional">Создан</th>
+              <th scope="col">Истекает через</th>
+              <th scope="col" class="actions">Действия</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-containers" aria-labelledby="title-containers" hidden>
+      <header class="panel-header">
+        <h2 id="title-containers">Контейнеры</h2>
+        <label class="checkbox"><input type="checkbox" id="containers-all"> Показать остановленные</label>
+        <button class="button" id="containers-refresh" type="button">Обновить</button>
+      </header>
+      <div class="panel-body">
+        <div class="message" id="containers-message" hidden></div>
+        <table class="table" id="containers-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Имя</th>
+              <th scope="col" class="optional">Образ</th>
+              <th scope="col">Состояние</th>
+              <th scope="col" class="optional">Статус Docker</th>
+              <th scope="col" class="actions">Действия</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <section class="logs" id="logs" aria-labelledby="logs-title" hidden>
+          <header class="logs-header">
+            <h3 id="logs-title"></h3>
+            <span class="muted">Красным — поток ошибок (stderr)</span>
+            <select class="input logs-tail" id="logs-tail" aria-label="Сколько строк показать">
+              <option value="100">100 строк</option>
+              <option value="500">500 строк</option>
+              <option value="2000">2000 строк</option>
+            </select>
+            <button class="button" id="logs-refresh" type="button">Обновить логи</button>
+            <button class="button" id="logs-close" type="button">Закрыть</button>
+          </header>
+          <p class="error-text" id="logs-error" role="alert"></p>
+          <!-- tabindex="0" позволяет прокручивать логи с клавиатуры. -->
+          <pre class="logs-output" id="logs-output" tabindex="0" aria-labelledby="logs-title"></pre>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Строка состояния -->
+  <footer class="statusbar">
+    <span role="status"><span class="dot" id="connection-dot"></span><span id="connection-text">Подключение…</span></span>
+    <span id="server-version"></span>
+  </footer>
+
+  <!-- Окно ввода токена. <dialog> сам затемняет фон и закрывается по Esc. -->
+  <dialog class="dialog" id="token-dialog" aria-labelledby="token-title">
+    <form id="token-form">
+      <h2 id="token-title">Токен доступа</h2>
+      <p class="muted">Значение <code>AEGIS_API_TOKEN</code>, с которым запущен сервер. Хранится до закрытия вкладки.</p>
+      <label class="field">
+        <span class="field-label">Токен</span>
+        <input class="input code" id="token-input" type="password" autocomplete="off" required autofocus>
+      </label>
+      <p class="error-text" id="token-error" role="alert"></p>
+      <div class="dialog-buttons">
+        <button class="button danger" id="token-forget" type="button">Забыть токен</button>
+        <button class="button" id="token-cancel" type="button">Отмена</button>
+        <button class="button primary" type="submit">Войти</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Общее окно подтверждения, см. confirmAction() в ui.js. -->
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p class="muted" id="confirm-text"></p>
+    <div class="dialog-buttons">
+      <button class="button" id="confirm-cancel" type="button" autofocus>Отмена</button>
+      <button class="button primary" id="confirm-ok" type="button"></button>
+    </div>
+  </dialog>
 </body>
 </html>

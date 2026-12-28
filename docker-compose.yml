@@ -2,7 +2,8 @@
 #   docker compose up --build -d
 #
 # Настройки и секреты — в файле .env рядом (шаблон: .env.example).
-# Сервисы sec-engine и web появятся здесь, когда будут готовы.
+# Веб-дашборд отдаёт сам core-api: http://localhost:8080
+# Сервис sec-engine появится здесь, когда будет готов.
 
 services:
   core-api:

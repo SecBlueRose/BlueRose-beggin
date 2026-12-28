@@ -95,7 +95,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")                                     // браузер не «угадывает» тип
 		h.Set("X-Frame-Options", "DENY")                                               // нельзя встроить во frame
 		h.Set("Referrer-Policy", "no-referrer")                                        // не утекают URL
-		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'") // API не отдаёт HTML
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'") // строго для API; для страниц дашборда свой CSP (handler/web.go)
 		// Ответы с секретами не должны оседать в кэшах прокси и браузера.
 		h.Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)

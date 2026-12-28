@@ -10,7 +10,6 @@
 bin
 dist
 docs
-web
 .env
 .env.*
 !.env.example
