@@ -19,7 +19,7 @@
   - `internal/repository/` — `secret_memory.go`, `docker.go`
   - `internal/service/` — `cipher.go`, `vault.go`, `monitor.go`
   - `internal/middleware/middleware.go` — логи, recover, заголовки, auth
-  - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`
+  - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`, `web.go`
 - **services/sec-engine** (Python) — сканер секретов ✅, остальное заглушки ⏳
   - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`) + тесты
 - **web** — заглушки ⏳
@@ -40,8 +40,8 @@
 1. Запустить Docker Desktop: `docker compose up --build -d` → `aegis-cli monitor ps`
    (проверка FR-4 вживую и сборки образа).
 2. FR-6 Web UI: страницу отдаёт сам core-api (CORS не нужен).
-   - ✅ настройка `AEGIS_WEB_DIR` в `config.go` (пока никем не используется);
-   - ⏳ раздача файлов по адресу `/` в `router.go`;
+   - ✅ настройка `AEGIS_WEB_DIR` в `config.go`;
+   - ✅ раздача файлов по адресу `/` (`handler/web.go`);
    - ⏳ CSP в `SecurityHeaders`: `default-src 'none'` заблокирует CSS и JS страницы;
    - ⏳ папка `web` в Docker-образе (сейчас исключена в `.dockerignore`).
 

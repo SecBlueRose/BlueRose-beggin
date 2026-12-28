@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -91,6 +92,14 @@ func run() error {
 		logger.Warn("AEGIS_API_TOKEN is not set: API authentication is DISABLED (dev only)")
 	}
 
+	// Без дашборда API работает, поэтому это предупреждение, а не ошибка.
+	// Частая причина: сервер запущен не из корня репозитория.
+	if cfg.WebDir != "" {
+		if _, err := os.Stat(filepath.Join(cfg.WebDir, "index.html")); err != nil {
+			logger.Warn("web dashboard not found, check AEGIS_WEB_DIR", "error", err)
+		}
+	}
+
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: handler.New(handler.Options{
@@ -99,6 +108,7 @@ func run() error {
 			Logger:   logger,
 			APIToken: cfg.APIToken,
 			Version:  version,
+			WebDir:   cfg.WebDir,
 		}),
 		// Таймауты защищают от медленных клиентов (атака Slowloris):
 		// без них одно «зависшее» соединение держит ресурсы бесконечно.
