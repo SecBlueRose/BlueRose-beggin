@@ -187,3 +187,18 @@ textarea.input { height: auto; padding: 5px 8px; resize: vertical; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 /* Опасная кнопка стоит отдельно слева, чтобы не нажать её случайно. */
 .dialog-buttons .danger { margin-right: auto; }
+
+/* --- Список свойств «название — значение» (раздел «Система») --- */
+.properties { max-width: 560px; }
+.properties h3 { padding-bottom: 4px; border-bottom: 1px solid var(--bg-hover); }
+.properties dl {
+  display: grid;
+  grid-template-columns: minmax(130px, 200px) minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 8px 0 20px;
+}
+.properties dt { color: var(--text-muted); }
+.properties dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums; /* цифры одной ширины не «прыгают» */
+}

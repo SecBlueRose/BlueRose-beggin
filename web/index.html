@@ -40,8 +40,36 @@
     <section class="panel" id="panel-system" aria-labelledby="title-system" hidden>
       <header class="panel-header">
         <h2 id="title-system">Система</h2>
+        <span class="muted">Обновляется каждые 3 секунды</span>
       </header>
-      <div class="panel-body"></div>
+      <div class="panel-body">
+        <div class="message" id="system-message" hidden></div>
+        <!-- Значения подставляет system.js по атрибуту data-field. -->
+        <div class="properties" id="system-content" hidden>
+          <h3>Сервер</h3>
+          <dl>
+            <dt>Версия</dt><dd data-field="version"></dd>
+            <dt>Имя хоста</dt><dd data-field="hostname"></dd>
+            <dt>Платформа</dt><dd data-field="platform"></dd>
+            <dt>Ядра процессора</dt><dd data-field="cpus"></dd>
+          </dl>
+          <h3>Работа</h3>
+          <dl>
+            <dt>Запущен</dt><dd data-field="started"></dd>
+            <dt>Время работы</dt><dd data-field="uptime"></dd>
+            <dt>Горутины</dt><dd data-field="goroutines"></dd>
+          </dl>
+          <h3>Память</h3>
+          <dl>
+            <dt>Занято сейчас</dt><dd data-field="memAlloc"></dd>
+            <dt>Получено от системы</dt><dd data-field="memSys"></dd>
+          </dl>
+          <h3>Docker</h3>
+          <dl>
+            <dt>Состояние</dt><dd><span class="dot" id="system-docker-dot"></span><span data-field="docker"></span></dd>
+          </dl>
+        </div>
+      </div>
     </section>
 
     <section class="panel" id="panel-secrets" aria-labelledby="title-secrets" hidden>

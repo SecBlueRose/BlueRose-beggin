@@ -2,6 +2,7 @@
 // и следит за связью с сервером.
 
 import { api, clearToken, events, getToken, isValidToken, setToken } from './api.js';
+import { systemPanel } from './system.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 // Значение — объект с методами show() и hide(): раздел сам решает, что
 // загрузить при открытии и что остановить при закрытии.
 const panels = {
-  system: null,
+  system: systemPanel,
   secrets: null,
   containers: null,
 };
