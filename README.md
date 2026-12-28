@@ -16,11 +16,10 @@
 
 ![Дашборд: секреты](docs/images/dashboard-secrets.png)
 
-## Ограничения v0.1
+## Ограничения
 
-- **Работа с настоящим Docker не проверена.** Список контейнеров и логи проверены только
-  тестами и на имитации Docker Engine, запуск через `docker compose` не проверялся.
-  Образ сервера собирается в CI.
+- Работа с Docker проверяется в CI на Linux при каждом изменении.
+  Docker Desktop на Windows и macOS не проверялся.
 - На Windows без контейнера сервер не видит Docker Desktop: `npipe://` не поддерживается.
 - Секреты хранятся в памяти и пропадают при перезапуске сервера.
 - Один общий токен на всех, число попыток его подбора не ограничено.
@@ -106,6 +105,13 @@ go run ./clients/cli/cmd/aegis-cli help
 ```bash
 cp .env.example .env    # заполнить AEGIS_API_TOKEN и AEGIS_VAULT_KEY
 ./scripts/dev-up.sh     # = docker compose up --build -d
+```
+
+Проверить, что запущенный Aegis видит контейнеры и их логи (скрипт создаёт
+три временных контейнера и потом удаляет их):
+
+```bash
+AEGIS_TOKEN=<токен из .env> ./scripts/smoke-docker.sh
 ```
 
 ### Веб-дашборд
