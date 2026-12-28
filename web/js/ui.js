@@ -56,3 +56,28 @@ export function formatDuration(totalSeconds) {
 
 // formatDate: "2026-12-28T06:28:40Z" → "28.12.2026, 11:28:40" (местное время).
 export const formatDate = (iso) => new Date(iso).toLocaleString('ru-RU');
+
+// confirmAction спрашивает подтверждение и возвращает true или false:
+//   if (await confirmAction('Удалить?', 'Вернуть нельзя.', 'Удалить')) { ... }
+//
+// Ответ берём прямо из нажатия, а не из события close: оно приходит с задержкой,
+// и если быстро открыть второе окно, его ответ достался бы первому вопросу.
+export function confirmAction(title, text, okLabel) {
+  const dialog = document.getElementById('confirm-dialog');
+  const ok = document.getElementById('confirm-ok');
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-text').textContent = text;
+  ok.textContent = okLabel;
+
+  return new Promise((resolve) => {
+    const answer = (value) => {
+      dialog.close();
+      resolve(value);
+    };
+    // Присваивание через onclick заменяет обработчик прошлого вопроса.
+    ok.onclick = () => answer(true);
+    document.getElementById('confirm-cancel').onclick = () => answer(false);
+    dialog.oncancel = () => resolve(false); // Esc: окно браузер закроет сам
+    dialog.showModal();
+  });
+}

@@ -92,4 +92,5 @@ body {
   }
   .panel-header { padding-inline: 12px; }
   .panel-body { padding: 12px; }
+  .optional { display: none; } /* второстепенные столбцы таблиц */
 }

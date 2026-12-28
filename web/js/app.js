@@ -2,6 +2,7 @@
 // и следит за связью с сервером.
 
 import { api, clearToken, events, getToken, isValidToken, setToken } from './api.js';
+import { secretsPanel } from './secrets.js';
 import { systemPanel } from './system.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 // загрузить при открытии и что остановить при закрытии.
 const panels = {
   system: systemPanel,
-  secrets: null,
+  secrets: secretsPanel,
   containers: null,
 };
 let current = '';
