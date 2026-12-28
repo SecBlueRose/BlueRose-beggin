@@ -10,7 +10,7 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: **v0.1 (MVP)**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
+> Статус: **v0.2**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
 > Aegis Shield (поиск секретов) и веб-дашборд. Остальной Security Engine — в разработке.
 
 ![Дашборд: метрики сервера](docs/images/dashboard-system.png)
@@ -96,8 +96,8 @@ go test ./...
 AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 
 # Сборка с номером версии (по умолчанию программы показывают "dev")
-go build -ldflags "-X main.version=0.1.0" -o bin/ ./services/core-api/cmd/server
-go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.1.0" -o bin/ ./clients/cli/cmd/aegis-cli
+go build -ldflags "-X main.version=0.2.0" -o bin/ ./services/core-api/cmd/server
+go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.2.0" -o bin/ ./clients/cli/cmd/aegis-cli
 
 # CLI в другом терминале
 export AEGIS_TOKEN=devtoken            # PowerShell: $env:AEGIS_TOKEN="devtoken"
