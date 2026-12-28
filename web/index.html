@@ -16,6 +16,7 @@
   <header class="toolbar">
     <span class="project-badge" aria-hidden="true">A</span>
     <h1 class="project-name">Aegis</h1>
+    <button class="button" id="token-button" type="button">Токен</button>
   </header>
 
   <!-- Боковое меню. Ссылки ведут на #раздел: работают кнопка «Назад» и закладки. -->
@@ -59,6 +60,27 @@
   </main>
 
   <!-- Строка состояния -->
-  <footer class="statusbar"></footer>
+  <footer class="statusbar">
+    <span role="status"><span class="dot" id="connection-dot"></span><span id="connection-text">Подключение…</span></span>
+    <span id="server-version"></span>
+  </footer>
+
+  <!-- Окно ввода токена. <dialog> сам затемняет фон и закрывается по Esc. -->
+  <dialog class="dialog" id="token-dialog" aria-labelledby="token-title">
+    <form id="token-form">
+      <h2 id="token-title">Токен доступа</h2>
+      <p class="muted">Значение <code>AEGIS_API_TOKEN</code>, с которым запущен сервер. Хранится до закрытия вкладки.</p>
+      <label class="field">
+        <span class="field-label">Токен</span>
+        <input class="input code" id="token-input" type="password" autocomplete="off" required autofocus>
+      </label>
+      <p class="error-text" id="token-error" role="alert"></p>
+      <div class="dialog-buttons">
+        <button class="button danger" id="token-forget" type="button">Забыть токен</button>
+        <button class="button" id="token-cancel" type="button">Отмена</button>
+        <button class="button primary" type="submit">Войти</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

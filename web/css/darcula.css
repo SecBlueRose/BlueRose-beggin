@@ -167,3 +167,23 @@ textarea.input { height: auto; padding: 5px 8px; resize: vertical; }
 .dot.error { background: var(--error); }
 
 .error-text { color: var(--error); }
+
+/* --- Сообщение вместо данных: пусто, ошибка, нет доступа --- */
+.message { padding: 40px 16px; text-align: center; }
+.message p { max-width: 52ch; margin: 4px auto 0; }
+
+/* --- Окна --- */
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .5);
+}
+.dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dialog form { display: grid; gap: 12px; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+/* Опасная кнопка стоит отдельно слева, чтобы не нажать её случайно. */
+.dialog-buttons .danger { margin-right: auto; }
