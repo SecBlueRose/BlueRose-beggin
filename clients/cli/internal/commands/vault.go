@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -12,6 +11,7 @@ import (
 
 	"aegis/clients/cli/internal/api"
 	"aegis/clients/cli/internal/formatter"
+	"aegis/clients/cli/internal/terminal"
 )
 
 // maxSecretInput — сколько байт максимум читаем из stdin (лимит сервера — 64 КиБ).
@@ -20,7 +20,7 @@ const maxSecretInput = 64 << 10
 const vaultUsage = `vault <subcommand>
 
 Subcommands:
-  put [--ttl 1h] <name> [value]   save a secret (value is read from stdin if omitted)
+  put [--ttl 1h] <name> [value]   save a secret (without value: hidden prompt or stdin)
   get <name>                      print the secret value
   list                            list secrets (names and expiry, no values)
   delete <name>                   delete a secret`
@@ -69,8 +69,8 @@ func vaultPut(ctx context.Context, a *app, args []string) error {
 	var value string
 	if len(pos) == 2 {
 		value = pos[1]
-		fmt.Fprintln(a.stderr, "warning: a secret passed as an argument stays in shell history; prefer stdin")
-	} else if value, err = a.readSecret(); err != nil {
+		fmt.Fprintln(a.stderr, "warning: a secret passed as an argument stays in shell history; omit it to type it hidden")
+	} else if value, err = a.readSecret(ctx); err != nil {
 		return err
 	}
 	if value == "" {
@@ -94,33 +94,26 @@ func vaultPut(ctx context.Context, a *app, args []string) error {
 
 // readSecret читает значение секрета из stdin.
 //
-// Если stdin — терминал, показываем подсказку и читаем одну строку.
+// Если stdin — терминал, показываем подсказку и читаем одну строку, пряча её с экрана.
 // Если stdin — pipe или файл (echo ... | aegis-cli vault put x), читаем всё.
 // Завершающий перевод строки отрезаем: его добавляют echo и редакторы.
-func (a *app) readSecret() (string, error) {
-	if f, ok := a.stdin.(*os.File); ok && isTerminal(f) {
-		fmt.Fprint(a.stderr, "Secret value (input is visible): ")
-		line, err := bufio.NewReader(io.LimitReader(f, maxSecretInput+1)).ReadString('\n')
-		if err != nil && !errors.Is(err, io.EOF) {
-			return "", fmt.Errorf("read secret: %w", err)
-		}
-		return strings.TrimRight(line, "\r\n"), nil
+func (a *app) readSecret(ctx context.Context) (string, error) {
+	value, err := "", terminal.ErrNotTerminal
+	if f, ok := a.stdin.(*os.File); ok { // в тестах вместо файла — строка
+		value, err = terminal.ReadHidden(ctx, f, a.stderr, "Secret value (input is hidden): ", maxSecretInput+1)
 	}
-
-	data, err := io.ReadAll(io.LimitReader(a.stdin, maxSecretInput+1))
+	if errors.Is(err, terminal.ErrNotTerminal) {
+		var data []byte
+		data, err = io.ReadAll(io.LimitReader(a.stdin, maxSecretInput+1))
+		value = string(data)
+	}
 	if err != nil {
-		return "", fmt.Errorf("read secret from stdin: %w", err)
+		return "", fmt.Errorf("read secret: %w", err)
 	}
-	if len(data) > maxSecretInput {
+	if len(value) > maxSecretInput {
 		return "", usagef("vault put: secret is larger than %d bytes", maxSecretInput)
 	}
-	return strings.TrimRight(string(data), "\r\n"), nil
-}
-
-// isTerminal: у терминала (в отличие от pipe и файла) режим «символьное устройство».
-func isTerminal(f *os.File) bool {
-	st, err := f.Stat()
-	return err == nil && st.Mode()&os.ModeCharDevice != 0
+	return strings.TrimRight(value, "\r\n"), nil
 }
 
 func vaultGet(ctx context.Context, a *app, args []string) error {

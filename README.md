@@ -10,7 +10,7 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: **v0.2.1**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
+> Статус: **v0.3**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
 > Aegis Shield (поиск секретов) и веб-дашборд. Остальной Security Engine — в разработке.
 
 ![Дашборд: метрики сервера](docs/images/dashboard-system.png)
@@ -96,8 +96,8 @@ go test ./...
 AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 
 # Сборка с номером версии (по умолчанию программы показывают "dev")
-go build -ldflags "-X main.version=0.2.1" -o bin/ ./services/core-api/cmd/server
-go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.2.1" -o bin/ ./clients/cli/cmd/aegis-cli
+go build -ldflags "-X main.version=0.3.0" -o bin/ ./services/core-api/cmd/server
+go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.3.0" -o bin/ ./clients/cli/cmd/aegis-cli
 
 # CLI в другом терминале
 export AEGIS_TOKEN=devtoken            # PowerShell: $env:AEGIS_TOKEN="devtoken"
@@ -141,7 +141,8 @@ AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 
 ```bash
 aegis-cli health                                        # сервер доступен?
-echo -n 's3cr3t' | aegis-cli vault put db-pass --ttl 30m # значение — из stdin
+aegis-cli vault put db-pass --ttl 30m                   # спросит секрет, на экране его не видно
+aegis-cli vault put tls-key < key.pem                   # секрет из файла (не в PowerShell)
 aegis-cli vault list                                    # имена и срок жизни, без значений
 aegis-cli vault get db-pass                             # печатает только значение
 aegis-cli vault delete db-pass

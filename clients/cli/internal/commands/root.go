@@ -260,7 +260,7 @@ Global flags:
   -o, --output FMT  output format: table (default) or json
 
 Examples:
-  echo -n 's3cr3t' | aegis-cli vault put db-password --ttl 30m
+  aegis-cli vault put db-password --ttl 30m
   aegis-cli vault get db-password
   aegis-cli -o json monitor ps --all
   aegis-cli monitor logs core-api --tail 50
