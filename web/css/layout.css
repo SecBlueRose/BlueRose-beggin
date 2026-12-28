@@ -1,0 +1,95 @@
+/* Расположение блоков страницы. Цвета и вид элементов — в darcula.css. */
+
+body {
+  display: grid;
+  /* Имена областей рисуют схему страницы прямо в коде. */
+  grid-template:
+    "toolbar toolbar" 40px
+    "sidebar workspace" minmax(0, 1fr)
+    "status status" 26px
+    / 176px minmax(0, 1fr);
+  height: 100dvh; /* dvh учитывает панели мобильного браузера */
+}
+
+.toolbar {
+  grid-area: toolbar;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+/* Всё, что после названия, прижимается вправо. */
+.project-name { margin-right: auto; }
+
+.sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+}
+
+.workspace {
+  grid-area: workspace;
+  min-width: 0; /* иначе широкая таблица растянет всю страницу */
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 40px;
+  padding: 5px 16px;
+}
+
+.panel-header h2 { margin-right: auto; }
+
+/* Прокручивается только содержимое раздела, шапка и меню стоят на месте. */
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.statusbar {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Узкий экран: от меню остаются только значки. Подпись скрываем визуально,
+   но программы чтения с экрана её по-прежнему видят. */
+@media (max-width: 640px) {
+  body { grid-template-columns: 46px minmax(0, 1fr); }
+  .nav-item { justify-content: center; padding: 0; }
+  .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .panel-header { padding-inline: 12px; }
+  .panel-body { padding: 12px; }
+}
