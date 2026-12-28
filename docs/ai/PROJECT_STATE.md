@@ -39,7 +39,11 @@
 ## 3. Следующие шаги
 1. Запустить Docker Desktop: `docker compose up --build -d` → `aegis-cli monitor ps`
    (проверка FR-4 вживую и сборки образа).
-2. FR-6 Web UI: дашборд к уже готовому API (потребуется CORS или раздача web из core-api).
+2. FR-6 Web UI: страницу отдаёт сам core-api (CORS не нужен).
+   - ✅ настройка `AEGIS_WEB_DIR` в `config.go` (пока никем не используется);
+   - ⏳ раздача файлов по адресу `/` в `router.go`;
+   - ⏳ CSP в `SecurityHeaders`: `default-src 'none'` заблокирует CSS и JS страницы;
+   - ⏳ папка `web` в Docker-образе (сейчас исключена в `.dockerignore`).
 
 ## 4. Технический долг
 - Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL

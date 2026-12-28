@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/base64"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ import (
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{"PORT", "ENV", "AEGIS_API_TOKEN", "AEGIS_VAULT_KEY",
-		"AEGIS_VAULT_DEFAULT_TTL", "AEGIS_VAULT_MAX_TTL", "DOCKER_HOST"} {
+		"AEGIS_VAULT_DEFAULT_TTL", "AEGIS_VAULT_MAX_TTL", "DOCKER_HOST", "AEGIS_WEB_DIR"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("PORT", "8080")
@@ -51,6 +52,39 @@ func TestLoadValidKey(t *testing.T) {
 	}
 	if len(cfg.VaultKey) != VaultKeySize {
 		t.Errorf("key length = %d", len(cfg.VaultKey))
+	}
+}
+
+// Проверяем три случая: переменной нет, она задана, она задана пустой.
+func TestLoadWebDir(t *testing.T) {
+	t.Run("default", func(t *testing.T) {
+		clearEnv(t)
+		// «Нет переменной» и «пустая переменная» — разные вещи, поэтому удаляем её.
+		// clearEnv уже вызвал t.Setenv, и после теста старое значение вернётся.
+		os.Unsetenv("AEGIS_WEB_DIR")
+		assertWebDir(t, "web")
+	})
+	t.Run("custom", func(t *testing.T) {
+		clearEnv(t)
+		t.Setenv("AEGIS_WEB_DIR", "/srv/aegis/web")
+		assertWebDir(t, "/srv/aegis/web")
+	})
+	t.Run("empty disables dashboard", func(t *testing.T) {
+		clearEnv(t)
+		t.Setenv("AEGIS_WEB_DIR", "")
+		assertWebDir(t, "")
+	})
+}
+
+// assertWebDir загружает настройки и сравнивает WebDir с ожидаемым.
+func assertWebDir(t *testing.T, want string) {
+	t.Helper() // при ошибке Go покажет строку теста, а не этой функции
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.WebDir != want {
+		t.Errorf("WebDir = %q, want %q", cfg.WebDir, want)
 	}
 }
 
