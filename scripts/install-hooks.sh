@@ -40,7 +40,9 @@ fi
 # Берём первый рабочий Python 3.11+: сначала из .venv, затем системный.
 for python in "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
   if "$python" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
-    PYTHONPATH="$engine" exec "$python" -m app.scanners.secret_scanner --staged
+    # -P: не искать модули в текущей папке, то есть в корне проекта. Иначе
+    # лежащий там app.py или re.py запустился бы вместо настоящего модуля.
+    PYTHONPATH="$engine" exec "$python" -P -m app.scanners.secret_scanner --staged
   fi
 done
 
