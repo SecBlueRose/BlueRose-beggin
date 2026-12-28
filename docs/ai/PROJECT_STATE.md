@@ -27,8 +27,10 @@
   - `css/layout.css` — расположение блоков, `css/darcula.css` — тема
   - `js/app.js` — разделы, токен, строка состояния; `js/api.js` — запросы к API; `js/ui.js` — помощники
   - `js/system.js`, `js/secrets.js`, `js/containers.js` — разделы (`show()` / `hide()`)
-- **scripts** — `dev-up.sh` ✅, `install-hooks.sh` ✅ (pre-commit), `bootstrap.sh` ✅ (настройка одной командой)
-- `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, docker build, Python, скан секретов
+- **scripts** — `dev-up.sh` ✅, `install-hooks.sh` ✅ (pre-commit), `bootstrap.sh` ✅ (настройка одной командой),
+  `smoke-docker.sh` ✅ (проверка на настоящем Docker)
+- `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, Docker (сборка, `docker compose up`,
+  `smoke-docker.sh`), Python, скан секретов
 
 ## 2. Что работает (статус по PRD)
 | ID | Модуль | Статус |
@@ -36,22 +38,23 @@
 | FR-1 | Core API | ✅ REST API, токен, логи, graceful shutdown |
 | FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
 | FR-3 | Vault | ✅ AES-256-GCM, TTL, in-memory |
-| FR-4 | Monitor | ✅ код + тесты; ⚠ не проверен на живом Docker |
+| FR-4 | Monitor | ✅ проверен в CI на настоящем Docker (Linux) |
 | FR-5 | Shield | ✅ сканер секретов, pre-commit хук, шаг в CI |
-| FR-6 | Web UI | ✅ система, секреты, контейнеры; ⚠ контейнеры проверены только на имитации Docker |
+| FR-6 | Web UI | ✅ система, секреты, контейнеры |
 
 ## 3. Следующие шаги
-MVP готов, версия `v0.1`. Проверку на настоящем Docker решено отложить,
-это записано в ограничениях в README.
-1. Когда будет Docker: `docker compose up --build -d` → `aegis-cli monitor ps`
-   и дашборд на http://localhost:8080.
-2. Дальше — по техническому долгу ниже или Security Engine из ADR 0001.
+MVP готов, версия `v0.1`. Дальше — по техническому долгу ниже:
+1. Сохранять секреты после перезапуска (`FileSecretStore`).
+2. Ограничить число попыток подбора токена.
+3. Security Engine из ADR 0001: другие сканеры и отчёты.
 
 ## 4. Технический долг
 - Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL
   за тем же интерфейсом `service.SecretStore`.
 - Один общий токен API, без ролей и ротации.
 - Нет rate limiting (подбор токена) — добавить middleware.
+- Версия Docker API в `docker.go` задана жёстко (1.41). Если новый Docker перестанет её
+  поддерживать, это покажет `smoke-docker.sh` в CI: он печатает минимальную версию.
 - Docker через `npipe://` (Windows-хост без контейнера) не поддерживается.
 - Ввод секрета в терминале виден на экране (скрытый ввод требует `golang.org/x/term`).
 - Нет ключевой ротации для `AEGIS_VAULT_KEY`.
