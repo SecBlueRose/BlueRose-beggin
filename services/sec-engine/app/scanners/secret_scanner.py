@@ -3,6 +3,7 @@
 Запуск (нужен только Python, внешних библиотек нет):
     python -m app.scanners.secret_scanner --staged   # то, что попадёт в коммит
     python -m app.scanners.secret_scanner --all      # все файлы, известные git
+    python -m app.scanners.secret_scanner --history  # все коммиты всех веток
 
 Коды возврата: 0 — чисто, 1 — найдены секреты, 2 — сканер не смог отработать.
 
@@ -12,9 +13,11 @@
 значение на случайное (см. shannon_entropy).
 
 Ложное срабатывание можно отключить: добавьте в эту строку комментарий aegis:allow.
+Старый коммит так не исправить, поэтому для --history есть файл .shieldallow
+в корне репозитория (см. load_allowlist).
 
-Ограничения: двоичные файлы (и текст в UTF-16) не проверяются, пароль
-без единой цифры универсальное правило пропустит.
+Ограничения: двоичные файлы (и текст в UTF-16) и сообщения коммитов
+не проверяются, пароль без единой цифры универсальное правило пропустит.
 """
 
 import argparse
@@ -22,12 +25,14 @@ import math
 import re
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 ALLOW_MARKER = "aegis:allow"
+ALLOW_FILE = ".shieldallow"
 
 # Правила для секретов с узнаваемым форматом: (название, шаблон).
 # \b — граница слова: не даёт найти "ключ" в середине длинной строки.
@@ -76,6 +81,19 @@ PLACEHOLDER_STARTS = ("$", "<", "{", "%")
 # Заголовок блока в git diff: "@@ -10,0 +11,3 @@".
 # Нужны количество старых строк, номер первой новой строки и количество новых.
 HUNK_HEADER = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+# Так git log начинает каждый коммит (мы сами просим этот формат в history_lines).
+COMMIT_HEADER = "commit "
+# Сколько символов номера коммита показывать: коротко, но git его однозначно найдёт.
+COMMIT_LENGTH = 12
+
+# Общие ключи для git diff и git log.
+DIFF_OPTIONS = (
+    "--unified=0",  # только изменения, без соседних строк
+    # Дальше отключаем личные настройки git, которые меняют формат вывода.
+    "--inter-hunk-context=0", "--no-color", "--no-ext-diff", "--no-textconv",
+    "--no-renames", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -157,15 +175,37 @@ def run_git(*args: str) -> str:
     return result.stdout.decode("utf-8", errors="replace")
 
 
-def parse_added_lines(diff: str) -> Iterator[tuple[str, int, str]]:
-    """Достаёт из вывода git diff добавленные строки.
+def stream_git(*args: str) -> Iterator[str]:
+    """Как run_git, но отдаёт вывод по одной строке.
+
+    История большого проекта — это гигабайты текста, целиком в память её брать нельзя.
+    """
+    # Ошибки git пишем во временный файл: если их не читать из канала, git может зависнуть.
+    with (
+        tempfile.TemporaryFile() as errors,
+        subprocess.Popen(["git", *args], stdout=subprocess.PIPE, stderr=errors) as process,
+    ):
+        for raw in process.stdout:
+            yield raw.decode("utf-8", errors="replace").removesuffix("\n")
+        if process.wait() != 0:
+            errors.seek(0)
+            raise subprocess.CalledProcessError(
+                process.returncode, process.args, stderr=errors.read()
+            )
+
+
+def parse_added_lines(diff: Iterable[str]) -> Iterator[tuple[str, int, str]]:
+    """Достаёт из вывода git diff или git log добавленные строки.
+
+    Для git log путь начинается с номера коммита: "1a2b3c4d5e6f:app/config.py".
+    Так его понимает и сам git: git show 1a2b3c4d5e6f:app/config.py
 
     Считаем, сколько строк осталось в текущем блоке. Иначе добавленную строку,
     которая сама начинается с "++ ", можно принять за заголовок файла "+++ ".
     """
-    path = ""
+    commit = path = ""
     number = old_left = new_left = 0
-    for line in diff.split("\n"):
+    for line in diff:
         if old_left or new_left:
             if line.startswith("+"):
                 yield path, number, line[1:].rstrip("\r")
@@ -174,8 +214,10 @@ def parse_added_lines(diff: str) -> Iterator[tuple[str, int, str]]:
             elif line.startswith("-"):
                 old_left -= 1
             # Остаётся "\ No newline at end of file" — служебная строка git.
+        elif line.startswith(COMMIT_HEADER):
+            commit = line.removeprefix(COMMIT_HEADER)[:COMMIT_LENGTH] + ":"
         elif line.startswith("+++ "):
-            path = line[4:].rstrip("\t").strip('"').removeprefix("b/")
+            path = commit + line[4:].rstrip("\t").strip('"').removeprefix("b/")
         elif header := HUNK_HEADER.match(line):
             old_count, start, new_count = header.groups()
             number = int(start)
@@ -188,13 +230,9 @@ def staged_lines() -> Iterator[tuple[str, int, str]]:
     """Строки, добавленные через git add, то есть содержимое будущего коммита."""
     diff = run_git(
         "-c", "core.quotePath=false",  # русские имена файлов — как есть
-        "diff", "--cached",
-        "--unified=0",                 # только изменения, без соседних строк
-        # Дальше отключаем личные настройки git, которые меняют формат вывода.
-        "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-relative",
-        "--src-prefix=a/", "--dst-prefix=b/",
+        "diff", "--cached", *DIFF_OPTIONS,
     )  # fmt: skip
-    return parse_added_lines(diff)
+    return parse_added_lines(diff.split("\n"))
 
 
 def tracked_lines() -> Iterator[tuple[str, int, str]]:
@@ -213,15 +251,74 @@ def tracked_lines() -> Iterator[tuple[str, int, str]]:
             yield name, number, line.rstrip("\r")
 
 
+def history_lines() -> Iterator[tuple[str, int, str]]:
+    """Строки, которые когда-либо добавил любой коммит любой ветки или тега."""
+    log = stream_git(
+        "-c", "core.quotePath=false",
+        "-c", "log.showRoot=true",      # самый первый коммит тоже показываем целиком
+        "log", "--all",
+        "--topo-order", "--reverse",    # от старых к новым: найдём, где секрет появился
+        "--patch",
+        "--diff-merges=first-parent",   # секрет могли вписать и во время слияния
+        "--no-show-signature",
+        f"--format={COMMIT_HEADER}%H",
+        *DIFF_OPTIONS,
+    )  # fmt: skip
+    return parse_added_lines(log)
+
+
+def load_allowlist(root: Path) -> set[str]:
+    """Читает .shieldallow: находки в истории, которые уже разобрали.
+
+    Одна находка на строке, в том же виде, что и в отчёте. После " #" — комментарий:
+        1a2b3c4d5e6f:app/config.py:12  # ключ отозван 1 марта
+    """
+    file = root / ALLOW_FILE
+    if not file.is_file():
+        return set()
+    lines = file.read_text(encoding="utf-8-sig").splitlines()
+    entries = {line.split(" #")[0].strip() for line in lines if not line.startswith("#")}
+    return entries - {""}
+
+
+def scan_history() -> list[Finding]:
+    """Проверяет всю историю. Об одной и той же строке сообщает один раз.
+
+    Без этого секрет повторялся бы в отчёте: сначала коммит, потом слияние ветки.
+    """
+    allowed = load_allowlist(Path(run_git("rev-parse", "--show-toplevel").strip()))
+    seen: set[tuple[str, str]] = set()
+    findings = []
+    for path, number, text in history_lines():
+        found = scan_line(path, number, text)
+        if not found:
+            continue
+        key = (path.partition(":")[2], text)  # путь без номера коммита
+        if key not in seen:
+            seen.add(key)
+            if f"{path}:{number}" not in allowed:
+                findings += found
+    return findings
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Aegis Shield: find secrets in a git repository")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--staged", action="store_true", help="scan lines staged for commit")
     mode.add_argument("--all", action="store_true", help="scan all tracked files")
+    mode.add_argument("--history", action="store_true", help="scan every commit of every branch")
     args = parser.parse_args(argv)
 
     try:
-        findings = scan_lines(staged_lines() if args.staged else tracked_lines())
+        if args.history:
+            # В неполной копии (git clone --depth) старых коммитов нет.
+            # Молча ответить "чисто" было бы обманом.
+            if run_git("rev-parse", "--is-shallow-repository").strip() == "true":
+                print("shield: shallow clone, run: git fetch --unshallow", file=sys.stderr)
+                return 2
+            findings = scan_history()
+        else:
+            findings = scan_lines(staged_lines() if args.staged else tracked_lines())
     except subprocess.CalledProcessError as error:
         details = error.stderr.decode("utf-8", errors="replace").strip()
         print(f"shield: git failed: {details}", file=sys.stderr)
@@ -237,7 +334,11 @@ def main(argv: list[str] | None = None) -> int:
     for finding in findings:
         print(f"{finding.path}:{finding.line}: {finding.rule}: {finding.masked}")
     print(f"shield: {len(findings)} possible secret(s) found", file=sys.stderr)
-    print(f"shield: false positive? add '{ALLOW_MARKER}' to that line", file=sys.stderr)
+    if args.history:
+        print("shield: replace these secrets: old commits stay readable", file=sys.stderr)
+        print(f"shield: done or false positive? add 'commit:path:line' to {ALLOW_FILE}", file=sys.stderr)
+    else:
+        print(f"shield: false positive? add '{ALLOW_MARKER}' to that line", file=sys.stderr)
     return 1
 
 

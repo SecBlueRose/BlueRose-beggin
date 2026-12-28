@@ -78,6 +78,9 @@ jobs:
         working-directory: services/sec-engine
     steps:
       - uses: actions/checkout@v7
+        with:
+          # По умолчанию скачивается только последний коммит, а Shield проверяет всю историю.
+          fetch-depth: 0
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -86,3 +89,5 @@ jobs:
       - run: pytest
       # Aegis Shield: ищем секреты во всём репозитории (на случай, если хук обошли).
       - run: python -m app.scanners.secret_scanner --all
+      # Секрет, который закоммитили и удалили, остаётся в старых коммитах.
+      - run: python -m app.scanners.secret_scanner --history

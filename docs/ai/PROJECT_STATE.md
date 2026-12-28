@@ -21,7 +21,8 @@
   - `internal/middleware/` — `middleware.go` (логи, recover, заголовки, auth), `authlimit.go`
   - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`, `web.go`
 - **services/sec-engine** (Python) — сканер секретов ✅, остальное заглушки ⏳
-  - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`) + тесты
+  - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`, `--history`) + тесты;
+    разобранные находки в истории — в `.shieldallow` в корне
 - **web** — дашборд ✅ (без сборки и библиотек, ES-модули; отдаёт core-api)
   - `index.html` — разметка всех разделов и окон
   - `css/layout.css` — расположение блоков, `css/darcula.css` — тема
@@ -39,7 +40,7 @@
 | FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
 | FR-3 | Vault | ✅ AES-256-GCM, TTL, в памяти или в файле (`AEGIS_VAULT_FILE`, [ADR 0003](../adr/0003-persistent-vault.md)) |
 | FR-4 | Monitor | ✅ проверен в CI на настоящем Docker (Linux) |
-| FR-5 | Shield | ✅ сканер секретов, pre-commit хук, шаг в CI |
+| FR-5 | Shield | ✅ сканер секретов (файлы и вся история git), pre-commit хук, шаг в CI |
 | FR-6 | Web UI | ✅ система, секреты, контейнеры |
 
 ## 3. Следующие шаги
@@ -58,7 +59,7 @@ MVP готов, последняя версия `v0.2.1`. Дальше — по 
 - Ввод секрета в терминале виден на экране (скрытый ввод требует `golang.org/x/term`).
 - Нет ключевой ротации для `AEGIS_VAULT_KEY`.
 - У JS дашборда нет автотестов, проверяется вручную в браузере.
-- Shield не проверяет историю git, двоичные файлы и UTF-16; пароли без цифр пропускает.
+- Shield не проверяет сообщения коммитов, двоичные файлы и UTF-16; пароли без цифр пропускает.
 
 ## 5. Контекст и архитектурные решения
 - Монорепозиторий на Go + Python + Web UI.
