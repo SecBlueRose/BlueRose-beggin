@@ -31,12 +31,33 @@ jobs:
       - run: go test -race ./...
 
   docker:
-    name: Docker image (Core API)
+    name: Docker (image + end-to-end)
     runs-on: ubuntu-latest
     needs: go
     steps:
       - uses: actions/checkout@v7
       - run: docker build -f services/core-api/Dockerfile -t aegis/core-api:ci .
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Дальше запускаем всю среду на настоящем Docker и проверяем её через CLI.
+      - name: Create .env with one-time secrets
+        run: |
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          {
+            echo "ENV=production"
+            echo "AEGIS_API_TOKEN=$token"
+            echo "AEGIS_VAULT_KEY=$(openssl rand -base64 32)"
+            echo "DOCKER_GID=$(stat -c %g /var/run/docker.sock)"
+          } > .env
+          echo "AEGIS_TOKEN=$token" >> "$GITHUB_ENV"
+      # --wait ждёт, пока HEALTHCHECK контейнера не станет healthy.
+      - run: docker compose up --build -d --wait --wait-timeout 90
+      - run: ./scripts/smoke-docker.sh
+      - name: Server logs
+        if: always() # логи нужны как раз тогда, когда что-то упало
+        run: docker compose logs --no-color --tail 100
 
   python:
     name: Python (Security Engine)
