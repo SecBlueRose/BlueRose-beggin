@@ -70,10 +70,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	vault := service.NewVaultService(repository.NewMemorySecretStore(), cipher, service.VaultOptions{
+	store, err := openSecretStore(cfg, logger)
+	if err != nil {
+		return err
+	}
+	vault := service.NewVaultService(store, cipher, service.VaultOptions{
 		DefaultTTL: cfg.VaultDefaultTTL,
 		MaxTTL:     cfg.VaultMaxTTL,
 	})
+	if err := vault.CheckKey(context.Background()); err != nil {
+		return fmt.Errorf("AEGIS_VAULT_KEY does not match %s: %w", cfg.VaultFile, err)
+	}
 
 	// --- Aegis Monitor ---
 	// ВАЖНО: переменная имеет тип интерфейса и по умолчанию равна nil.
@@ -153,6 +160,26 @@ func run() error {
 	}
 	logger.Info("core-api stopped")
 	return nil
+}
+
+// openSecretStore выбирает, где хранить секреты: в файле или только в памяти.
+func openSecretStore(cfg *config.Config, logger *slog.Logger) (service.SecretStore, error) {
+	if cfg.VaultFile == "" {
+		logger.Info("vault: secrets are kept in memory and will be lost on restart")
+		return repository.NewMemorySecretStore(), nil
+	}
+	// Временный ключ после перезапуска будет другим, и файл стал бы бесполезен.
+	if cfg.VaultKey == nil {
+		logger.Warn("vault: AEGIS_VAULT_FILE is ignored without AEGIS_VAULT_KEY, secrets will be lost on restart")
+		return repository.NewMemorySecretStore(), nil
+	}
+	store, err := repository.OpenFileSecretStore(cfg.VaultFile)
+	if err != nil {
+		// Возвращаем именно nil, а не store: см. пояснение про nil-интерфейс в run().
+		return nil, err
+	}
+	logger.Info("vault: secrets are stored in a file", "path", cfg.VaultFile)
+	return store, nil
 }
 
 // healthcheck запрашивает /healthz у сервера на localhost и возвращает

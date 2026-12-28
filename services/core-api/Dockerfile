@@ -24,6 +24,8 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath \
     -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/core-api ./services/core-api/cmd/server
+# Пустая папка для файла с секретами. Создаём здесь: в итоговом образе нет mkdir.
+RUN mkdir -p /out/data
 
 # --- Стадия 2: запуск ---
 # distroless/static: только CA-сертификаты, tzdata и пользователь nonroot.
@@ -32,6 +34,9 @@ COPY --from=build /out/core-api /core-api
 # Файлы веб-дашборда. Путь абсолютный: рабочая папка в образе — не корень.
 COPY web /web
 ENV AEGIS_WEB_DIR=/web
+# Папка для секретов принадлежит nonroot (65532), иначе сервер не сможет в неё писать.
+# Том Docker при создании берёт владельца отсюда.
+COPY --from=build --chown=65532:65532 /out/data /data
 
 # Никогда не запускаем сервис от root.
 USER nonroot:nonroot

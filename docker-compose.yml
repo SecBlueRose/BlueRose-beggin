@@ -25,7 +25,11 @@ services:
       PORT: "8080"
       ENV: ${ENV:-development}
       DOCKER_HOST: unix:///var/run/docker.sock
+      # Секреты переживают перезапуск, если в .env задан AEGIS_VAULT_KEY.
+      AEGIS_VAULT_FILE: /data/vault.json
     volumes:
+      # Том живёт отдельно от контейнера: его удаляет только `docker compose down -v`.
+      - aegis-vault:/data
       # Aegis Monitor читает список контейнеров и логи через Docker API.
       # ВНИМАНИЕ: доступ к docker.sock равносилен root на хосте, а флаг :ro
       # защищает только файл сокета, но НЕ ограничивает запросы к API.
@@ -40,3 +44,6 @@ services:
     cap_drop: [ALL]                           # никаких Linux capabilities
     security_opt:
       - no-new-privileges:true                # запрет повышения привилегий (setuid)
+
+volumes:
+  aegis-vault:

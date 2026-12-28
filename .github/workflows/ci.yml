@@ -55,6 +55,17 @@ jobs:
       # --wait ждёт, пока HEALTHCHECK контейнера не станет healthy.
       - run: docker compose up --build -d --wait --wait-timeout 90
       - run: ./scripts/smoke-docker.sh
+      # Пересоздаём контейнер с нуля: уцелеть может только то, что лежит в томе.
+      - name: Secrets survive container recreation
+        run: |
+          go build -o /tmp/aegis-cli ./clients/cli/cmd/aegis-cli
+          printf 'persisted-value' | /tmp/aegis-cli vault put ci-secret --ttl 1h
+          docker compose up -d --force-recreate --wait --wait-timeout 90
+          test "$(/tmp/aegis-cli vault get ci-secret)" = "persisted-value"
+          # В файле секрет должен быть, но только в зашифрованном виде.
+          docker cp aegis-core-api:/data/vault.json /tmp/vault.json
+          grep -q ci-secret /tmp/vault.json
+          ! grep -q persisted-value /tmp/vault.json
       - name: Server logs
         if: always() # логи нужны как раз тогда, когда что-то упало
         run: docker compose logs --no-color --tail 100

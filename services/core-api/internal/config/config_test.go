@@ -13,7 +13,7 @@ import (
 func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{"PORT", "ENV", "AEGIS_API_TOKEN", "AEGIS_VAULT_KEY",
-		"AEGIS_VAULT_DEFAULT_TTL", "AEGIS_VAULT_MAX_TTL", "DOCKER_HOST", "AEGIS_WEB_DIR"} {
+		"AEGIS_VAULT_DEFAULT_TTL", "AEGIS_VAULT_MAX_TTL", "DOCKER_HOST", "AEGIS_WEB_DIR", "AEGIS_VAULT_FILE"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("PORT", "8080")
@@ -45,6 +45,7 @@ func TestLoadDefaults(t *testing.T) {
 func TestLoadValidKey(t *testing.T) {
 	clearEnv(t)
 	t.Setenv("AEGIS_VAULT_KEY", validKey())
+	t.Setenv("AEGIS_VAULT_FILE", "data/vault.json")
 
 	cfg, err := Load()
 	if err != nil {
@@ -52,6 +53,9 @@ func TestLoadValidKey(t *testing.T) {
 	}
 	if len(cfg.VaultKey) != VaultKeySize {
 		t.Errorf("key length = %d", len(cfg.VaultKey))
+	}
+	if cfg.VaultFile != "data/vault.json" {
+		t.Errorf("VaultFile = %q", cfg.VaultFile)
 	}
 }
 
