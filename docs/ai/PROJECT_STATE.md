@@ -16,7 +16,7 @@
   - `Dockerfile` — multi-stage, distroless nonroot
   - `internal/config/` — переменные окружения + валидация
   - `internal/model/` — `errors.go`, `secret.go`, `monitor.go`
-  - `internal/repository/` — `secret_memory.go`, `docker.go`
+  - `internal/repository/` — `secret_memory.go`, `secret_file.go`, `docker.go`
   - `internal/service/` — `cipher.go`, `vault.go`, `monitor.go`
   - `internal/middleware/middleware.go` — логи, recover, заголовки, auth
   - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`, `web.go`
@@ -37,19 +37,18 @@
 |---|---|---|
 | FR-1 | Core API | ✅ REST API, токен, логи, graceful shutdown |
 | FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
-| FR-3 | Vault | ✅ AES-256-GCM, TTL, in-memory |
+| FR-3 | Vault | ✅ AES-256-GCM, TTL, в памяти или в файле (`AEGIS_VAULT_FILE`, [ADR 0003](../adr/0003-persistent-vault.md)) |
 | FR-4 | Monitor | ✅ проверен в CI на настоящем Docker (Linux) |
 | FR-5 | Shield | ✅ сканер секретов, pre-commit хук, шаг в CI |
 | FR-6 | Web UI | ✅ система, секреты, контейнеры |
 
 ## 3. Следующие шаги
 MVP готов, версия `v0.1`. Дальше — по техническому долгу ниже:
-1. Сохранять секреты после перезапуска (`FileSecretStore`).
-2. Ограничить число попыток подбора токена.
-3. Security Engine из ADR 0001: другие сканеры и отчёты.
+1. Ограничить число попыток подбора токена.
+2. Security Engine из ADR 0001: другие сканеры и отчёты.
 
 ## 4. Технический долг
-- Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL
+- С файлом секретов может работать только один сервер. Для нескольких нужна база
   за тем же интерфейсом `service.SecretStore`.
 - Один общий токен API, без ролей и ротации.
 - Нет rate limiting (подбор токена) — добавить middleware.

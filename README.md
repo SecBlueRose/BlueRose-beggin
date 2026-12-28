@@ -6,6 +6,7 @@
 - Требования к продукту: [docs/PRD.md](docs/PRD.md)
 - Выбор стека и архитектуры: [docs/adr/0001-tech-stack-architecture.md](docs/adr/0001-tech-stack-architecture.md)
 - Реализация Go-части: [docs/adr/0002-go-mvp-implementation.md](docs/adr/0002-go-mvp-implementation.md)
+- Хранение секретов в файле: [docs/adr/0003-persistent-vault.md](docs/adr/0003-persistent-vault.md)
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
@@ -21,7 +22,8 @@
 - Работа с Docker проверяется в CI на Linux при каждом изменении.
   Docker Desktop на Windows и macOS не проверялся.
 - На Windows без контейнера сервер не видит Docker Desktop: `npipe://` не поддерживается.
-- Секреты хранятся в памяти и пропадают при перезапуске сервера.
+- Без `AEGIS_VAULT_KEY` секреты хранятся в памяти и пропадают при перезапуске сервера.
+  Если ключ потерять, сохранённые секреты не восстановить.
 - Один общий токен на всех, число попыток его подбора не ограничено.
   Не открывайте сервер в интернет.
 - Shield не проверяет историю git, двоичные файлы и UTF-16 и пропускает пароли без цифр.
@@ -112,6 +114,18 @@ cp .env.example .env    # заполнить AEGIS_API_TOKEN и AEGIS_VAULT_KEY
 
 ```bash
 AEGIS_TOKEN=<токен из .env> ./scripts/smoke-docker.sh
+```
+
+### Чтобы секреты не пропадали
+
+В Docker достаточно задать `AEGIS_VAULT_KEY` в `.env`: секреты лежат в томе `aegis-vault`.
+Без Docker нужны ключ и файл (команды для Git Bash, Linux и macOS):
+
+```bash
+openssl rand -base64 32                 # создать ключ один раз и сохранить
+export AEGIS_VAULT_KEY=<ключ>
+export AEGIS_VAULT_FILE=data/vault.json # папка data уже в .gitignore
+AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 ```
 
 ### Веб-дашборд

@@ -31,6 +31,9 @@ htmlcov/
 .env.*
 !.env.example
 
+# --- Файл с секретами Vault (зашифрован, но в git ему не место) ---
+/data/
+
 # --- IDE и ОС ---
 .idea/
 .vscode/

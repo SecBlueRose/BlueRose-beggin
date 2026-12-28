@@ -46,6 +46,34 @@ func TestVaultPutGet(t *testing.T) {
 	}
 }
 
+func TestVaultCheckKey(t *testing.T) {
+	ctx := context.Background()
+	v, store, _ := newTestVault(t)
+
+	// Пустому хранилищу подходит любой ключ.
+	if err := v.CheckKey(ctx); err != nil {
+		t.Fatalf("empty store: %v", err)
+	}
+	if _, err := v.Put(ctx, "good", "value", 0); err != nil {
+		t.Fatal(err)
+	}
+	// Одна повреждённая запись не должна мешать запуску. Имя "bad" стоит
+	// раньше "good" по алфавиту, поэтому проверка наткнётся на неё первой.
+	_ = store.Save(ctx, model.Secret{Name: "bad", Ciphertext: []byte("garbage")})
+	if err := v.CheckKey(ctx); err != nil {
+		t.Fatalf("right key: %v", err)
+	}
+
+	// Те же секреты, но сервер запустили с другим ключом.
+	other, err := NewCipher([]byte(strings.Repeat("k", 32)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := NewVaultService(store, other, VaultOptions{}).CheckKey(ctx); err == nil {
+		t.Fatal("wrong key must be reported")
+	}
+}
+
 func TestVaultTTLExpiry(t *testing.T) {
 	ctx := context.Background()
 	v, store, clock := newTestVault(t)

@@ -38,6 +38,11 @@ type Config struct {
 	// временный ключ, в production это ошибка.
 	VaultKey []byte
 
+	// VaultFile (AEGIS_VAULT_FILE) — файл, в котором секреты переживают
+	// перезапуск. Пусто = хранить только в памяти. Работает вместе с
+	// VaultKey: без постоянного ключа сохранённое нечем расшифровать.
+	VaultFile string
+
 	VaultDefaultTTL time.Duration // AEGIS_VAULT_DEFAULT_TTL: TTL, если клиент его не указал
 	VaultMaxTTL     time.Duration // AEGIS_VAULT_MAX_TTL: максимально допустимый TTL
 
@@ -65,6 +70,7 @@ func Load() (*Config, error) {
 		APIToken:   getEnv("AEGIS_API_TOKEN", ""),
 		DockerHost: getEnv("DOCKER_HOST", "unix:///var/run/docker.sock"),
 		WebDir:     getEnv("AEGIS_WEB_DIR", "web"),
+		VaultFile:  getEnv("AEGIS_VAULT_FILE", ""),
 	}
 
 	// errors.Join собирает все найденные ошибки, чтобы пользователь увидел

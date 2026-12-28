@@ -10,6 +10,7 @@
 bin
 dist
 docs
+data
 .env
 .env.*
 !.env.example

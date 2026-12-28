@@ -13,8 +13,8 @@ import (
 // SecretStore — то, что VaultService ждёт от хранилища.
 //
 // В Go интерфейс принято объявлять там, где он ИСПОЛЬЗУЕТСЯ (здесь),
-// а не там, где реализован (repository). repository.MemorySecretStore
-// подходит под него автоматически — слово implements в Go не нужно.
+// а не там, где реализован (repository). MemorySecretStore и FileSecretStore
+// из repository подходят под него автоматически — слово implements в Go не нужно.
 // В тестах можно подставить любую другую реализацию.
 type SecretStore interface {
 	Save(ctx context.Context, s model.Secret) error
@@ -52,6 +52,28 @@ type VaultService struct {
 // NewVaultService собирает сервис из хранилища и шифра.
 func NewVaultService(store SecretStore, c *Cipher, opts VaultOptions) *VaultService {
 	return &VaultService{store: store, cipher: c, opts: opts, now: time.Now}
+}
+
+// CheckKey проверяет, что ключ шифрования подходит к уже сохранённым секретам.
+// Вызывается при запуске: если ключ сменили, лучше сразу сказать об этом,
+// чем отвечать «расшифровка не удалась» на каждый запрос.
+//
+// Достаточно одного секрета, который расшифровался: значит, ключ верный,
+// а если повреждена отдельная запись, это не повод останавливать весь сервер.
+func (v *VaultService) CheckKey(ctx context.Context) error {
+	secrets, err := v.store.List(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range secrets {
+		if _, err := v.cipher.Decrypt(s.Ciphertext, []byte(s.Name)); err == nil {
+			return nil
+		}
+	}
+	if len(secrets) == 0 {
+		return nil // проверять не на чем, подойдёт любой ключ
+	}
+	return fmt.Errorf("cannot decrypt any of %d stored secrets: wrong encryption key", len(secrets))
 }
 
 // Put шифрует и сохраняет секрет. ttl == 0 — использовать TTL по умолчанию.
