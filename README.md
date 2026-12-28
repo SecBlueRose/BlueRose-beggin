@@ -9,8 +9,23 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: готовы Go-часть MVP (Core API, `aegis-cli`, Aegis Vault, Aegis Monitor),
+> Статус: **v0.1 (MVP)**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
 > Aegis Shield (поиск секретов) и веб-дашборд. Остальной Security Engine — в разработке.
+
+![Дашборд: метрики сервера](docs/images/dashboard-system.png)
+
+![Дашборд: секреты](docs/images/dashboard-secrets.png)
+
+## Ограничения v0.1
+
+- **Работа с настоящим Docker не проверена.** Список контейнеров и логи проверены только
+  тестами и на имитации Docker Engine, запуск через `docker compose` не проверялся.
+  Образ сервера собирается в CI.
+- На Windows без контейнера сервер не видит Docker Desktop: `npipe://` не поддерживается.
+- Секреты хранятся в памяти и пропадают при перезапуске сервера.
+- Один общий токен на всех, число попыток его подбора не ограничено.
+  Не открывайте сервер в интернет.
+- Shield не проверяет историю git, двоичные файлы и UTF-16 и пропускает пароли без цифр.
 
 ## Структура репозитория
 
@@ -76,6 +91,10 @@ go test ./...
 
 # Запуск сервера (в development токен и ключ можно не задавать)
 AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
+
+# Сборка с номером версии (по умолчанию программы показывают "dev")
+go build -ldflags "-X main.version=0.1.0" -o bin/ ./services/core-api/cmd/server
+go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.1.0" -o bin/ ./clients/cli/cmd/aegis-cli
 
 # CLI в другом терминале
 export AEGIS_TOKEN=devtoken            # PowerShell: $env:AEGIS_TOKEN="devtoken"
