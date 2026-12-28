@@ -18,7 +18,7 @@
   - `internal/model/` — `errors.go`, `secret.go`, `monitor.go`
   - `internal/repository/` — `secret_memory.go`, `secret_file.go`, `docker.go`
   - `internal/service/` — `cipher.go`, `vault.go`, `monitor.go`
-  - `internal/middleware/middleware.go` — логи, recover, заголовки, auth
+  - `internal/middleware/` — `middleware.go` (логи, recover, заголовки, auth), `authlimit.go`
   - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`, `web.go`
 - **services/sec-engine** (Python) — сканер секретов ✅, остальное заглушки ⏳
   - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`) + тесты
@@ -35,7 +35,7 @@
 ## 2. Что работает (статус по PRD)
 | ID | Модуль | Статус |
 |---|---|---|
-| FR-1 | Core API | ✅ REST API, токен, логи, graceful shutdown |
+| FR-1 | Core API | ✅ REST API, токен с защитой от подбора, логи, graceful shutdown |
 | FR-2 | CLI | ✅ `health`, `version`, `vault ...`, `monitor ...`, `-o json` |
 | FR-3 | Vault | ✅ AES-256-GCM, TTL, в памяти или в файле (`AEGIS_VAULT_FILE`, [ADR 0003](../adr/0003-persistent-vault.md)) |
 | FR-4 | Monitor | ✅ проверен в CI на настоящем Docker (Linux) |
@@ -43,15 +43,15 @@
 | FR-6 | Web UI | ✅ система, секреты, контейнеры |
 
 ## 3. Следующие шаги
-MVP готов, версия `v0.1`. Дальше — по техническому долгу ниже:
-1. Ограничить число попыток подбора токена.
-2. Security Engine из ADR 0001: другие сканеры и отчёты.
+MVP готов, последняя версия `v0.2`. Дальше — по техническому долгу ниже:
+1. Security Engine из ADR 0001: другие сканеры и отчёты.
 
 ## 4. Технический долг
 - С файлом секретов может работать только один сервер. Для нескольких нужна база
   за тем же интерфейсом `service.SecretStore`.
 - Один общий токен API, без ролей и ротации.
-- Нет rate limiting (подбор токена) — добавить middleware.
+- Подбор токена ограничен по адресу соединения (`middleware/authlimit.go`): 10 ошибок — минута
+  блокировки. За общим адресом (Docker, прокси) блокируются все сразу.
 - Версия Docker API в `docker.go` задана жёстко (1.41). Если новый Docker перестанет её
   поддерживать, это покажет `smoke-docker.sh` в CI: он печатает минимальную версию.
 - Docker через `npipe://` (Windows-хост без контейнера) не поддерживается.

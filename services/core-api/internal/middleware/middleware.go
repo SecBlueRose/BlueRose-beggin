@@ -2,9 +2,12 @@ package middleware
 
 import (
 	"crypto/subtle"
+	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -105,8 +108,12 @@ func SecurityHeaders(next http.Handler) http.Handler {
 // BearerAuth пропускает запрос, только если в нём есть заголовок
 // "Authorization: Bearer <token>" с правильным токеном.
 // Пустой token выключает проверку (режим разработки).
+//
+// После maxAuthFailures неверных токенов клиент на authBlockTime получает
+// ответ 429 на любой токен (см. authLimiter).
 func BearerAuth(token string) Middleware {
 	expected := []byte(token)
+	limiter := newAuthLimiter()
 	return func(next http.Handler) http.Handler {
 		if token == "" {
 			return next
@@ -117,7 +124,20 @@ func BearerAuth(token string) Middleware {
 			// независимо от того, в каком символе различие. Обычное ==
 			// выходит на первом несовпадении, и по времени ответа можно
 			// подбирать токен посимвольно (timing attack).
-			if !ok || subtle.ConstantTimeCompare([]byte(got), expected) != 1 {
+			valid := ok && subtle.ConstantTimeCompare([]byte(got), expected) == 1
+
+			// Запрос без токена — не попытка подбора, его не считаем.
+			if ok && got != "" {
+				if wait := limiter.check(clientKey(r.RemoteAddr), valid); wait > 0 {
+					// Округляем вверх, чтобы не позвать клиента раньше времени.
+					seconds := int(math.Ceil(wait.Seconds()))
+					w.Header().Set("Retry-After", strconv.Itoa(seconds))
+					writeJSONError(w, http.StatusTooManyRequests,
+						fmt.Sprintf("too many wrong tokens, try again in %d seconds", seconds))
+					return
+				}
+			}
+			if !valid {
 				w.Header().Set("WWW-Authenticate", `Bearer realm="aegis"`)
 				writeJSONError(w, http.StatusUnauthorized, "unauthorized")
 				return
@@ -132,6 +152,7 @@ func BearerAuth(token string) Middleware {
 func writeJSONError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	// msg — константы из этого файла, экранирование не требуется.
+	// msg составляем только в этом файле из своих слов и чисел,
+	// поэтому экранирование не требуется.
 	_, _ = w.Write([]byte(`{"error":"` + msg + `"}` + "\n"))
 }

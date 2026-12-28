@@ -10,7 +10,7 @@
 - Текущее состояние разработки: [docs/ai/PROJECT_STATE.md](docs/ai/PROJECT_STATE.md)
 - Журнал работ: [docs/ai/WORKLOG.md](docs/ai/WORKLOG.md)
 
-> Статус: **v0.1 (MVP)**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
+> Статус: **v0.2**. Готовы Core API, `aegis-cli`, Aegis Vault, Aegis Monitor,
 > Aegis Shield (поиск секретов) и веб-дашборд. Остальной Security Engine — в разработке.
 
 ![Дашборд: метрики сервера](docs/images/dashboard-system.png)
@@ -24,8 +24,10 @@
 - На Windows без контейнера сервер не видит Docker Desktop: `npipe://` не поддерживается.
 - Без `AEGIS_VAULT_KEY` секреты хранятся в памяти и пропадают при перезапуске сервера.
   Если ключ потерять, сохранённые секреты не восстановить.
-- Один общий токен на всех, число попыток его подбора не ограничено.
+- Один общий токен на всех, без отдельных пользователей. Соединение не шифруется (HTTP).
   Не открывайте сервер в интернет.
+- После 10 неверных токенов сервер на минуту отказывает этому адресу, даже с верным токеном.
+  В Docker у всех клиентов может быть один адрес, тогда ждать придётся всем.
 - Shield не проверяет историю git, двоичные файлы и UTF-16 и пропускает пароли без цифр.
 
 ## Структура репозитория
@@ -94,8 +96,8 @@ go test ./...
 AEGIS_API_TOKEN=devtoken go run ./services/core-api/cmd/server
 
 # Сборка с номером версии (по умолчанию программы показывают "dev")
-go build -ldflags "-X main.version=0.1.0" -o bin/ ./services/core-api/cmd/server
-go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.1.0" -o bin/ ./clients/cli/cmd/aegis-cli
+go build -ldflags "-X main.version=0.2.0" -o bin/ ./services/core-api/cmd/server
+go build -ldflags "-X aegis/clients/cli/internal/commands.Version=0.2.0" -o bin/ ./clients/cli/cmd/aegis-cli
 
 # CLI в другом терминале
 export AEGIS_TOKEN=devtoken            # PowerShell: $env:AEGIS_TOKEN="devtoken"
