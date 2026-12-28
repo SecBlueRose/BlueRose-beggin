@@ -67,5 +67,10 @@ export async function api(path, { method = 'GET', body } = {}) {
     emit('unauthorized');
     throw new ApiError(token ? 'Неверный токен.' : 'Нужен токен доступа.', 401);
   }
+  if (response.status === 429) { // слишком много неверных токенов подряд
+    const seconds = response.headers.get('Retry-After') ?? '60';
+    // \u00a0 — неразрывный пробел: «с.» не оторвётся от числа при переносе строки.
+    throw new ApiError(`Слишком много неверных попыток входа. Попробуйте через ${seconds}\u00a0с.`, 429);
+  }
   throw new ApiError(data?.error ?? `Ошибка сервера (код ${response.status}).`, response.status);
 }
