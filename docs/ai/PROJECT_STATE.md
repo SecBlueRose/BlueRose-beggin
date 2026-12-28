@@ -22,8 +22,12 @@
   - `internal/handler/` — `router.go`, `respond.go`, `vault.go`, `monitor.go`, `web.go`
 - **services/sec-engine** (Python) — сканер секретов ✅, остальное заглушки ⏳
   - `app/scanners/secret_scanner.py` — поиск секретов (`--staged`, `--all`) + тесты
-- **web** — заглушки ⏳
-- **scripts** — `dev-up.sh` ✅, `install-hooks.sh` ✅ (pre-commit), `bootstrap.sh` ⏳
+- **web** — дашборд ✅ (без сборки и библиотек, ES-модули; отдаёт core-api)
+  - `index.html` — разметка всех разделов и окон
+  - `css/layout.css` — расположение блоков, `css/darcula.css` — тема
+  - `js/app.js` — разделы, токен, строка состояния; `js/api.js` — запросы к API; `js/ui.js` — помощники
+  - `js/system.js`, `js/secrets.js`, `js/containers.js` — разделы (`show()` / `hide()`)
+- **scripts** — `dev-up.sh` ✅, `install-hooks.sh` ✅ (pre-commit), `bootstrap.sh` ✅ (настройка одной командой)
 - `.github/workflows/ci.yml` — gofmt, vet, build, `test -race`, docker build, Python, скан секретов
 
 ## 2. Что работает (статус по PRD)
@@ -34,16 +38,13 @@
 | FR-3 | Vault | ✅ AES-256-GCM, TTL, in-memory |
 | FR-4 | Monitor | ✅ код + тесты; ⚠ не проверен на живом Docker |
 | FR-5 | Shield | ✅ сканер секретов, pre-commit хук, шаг в CI |
-| FR-6 | Web UI | ⏳ |
+| FR-6 | Web UI | ✅ система, секреты, контейнеры; ⚠ контейнеры проверены только на имитации Docker |
 
 ## 3. Следующие шаги
 1. Запустить Docker Desktop: `docker compose up --build -d` → `aegis-cli monitor ps`
    (проверка FR-4 вживую и сборки образа).
-2. FR-6 Web UI: страницу отдаёт сам core-api (CORS не нужен).
-   - ✅ настройка `AEGIS_WEB_DIR` в `config.go`;
-   - ✅ раздача файлов по адресу `/` (`handler/web.go`);
-   - ⏳ CSP в `SecurityHeaders`: `default-src 'none'` заблокирует CSS и JS страницы;
-   - ⏳ папка `web` в Docker-образе (сейчас исключена в `.dockerignore`).
+2. Там же проверить дашборд из контейнера: http://localhost:8080.
+3. Пройти PRD по чек-листу, добавить скриншоты в README, выпустить `v0.1`.
 
 ## 4. Технический долг
 - Секреты в памяти: не переживают рестарт. Если нужно — `FileSecretStore`/PostgreSQL
@@ -53,6 +54,7 @@
 - Docker через `npipe://` (Windows-хост без контейнера) не поддерживается.
 - Ввод секрета в терминале виден на экране (скрытый ввод требует `golang.org/x/term`).
 - Нет ключевой ротации для `AEGIS_VAULT_KEY`.
+- У JS дашборда нет автотестов, проверяется вручную в браузере.
 - Shield не проверяет историю git, двоичные файлы и UTF-16; пароли без цифр пропускает.
 
 ## 5. Контекст и архитектурные решения
@@ -62,4 +64,6 @@
   Интерфейсы объявляются там, где используются (service, handler).
 - Доменные ошибки в `model/errors.go`; handler переводит их в HTTP-статусы.
 - Только stdlib, без внешних зависимостей (ADR 0002).
+- Дашборд: CSP разрешает только свои файлы `.js` и `.css`, поэтому никаких `<script>` с кодом
+  и `style="..."` в HTML. Данные вставляются только как текст (`el()` в `ui.js`), без `innerHTML`.
 - Python-сервис: пакет `app/`, зависимости в `pyproject.toml`, тесты в `tests/`.
