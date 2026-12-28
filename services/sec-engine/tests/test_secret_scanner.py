@@ -77,7 +77,7 @@ def test_parse_added_lines() -> None:
         "+fourth",
         "",
     ]
-    assert list(parse_added_lines("\n".join(lines))) == [
+    assert list(parse_added_lines(lines)) == [
         ("a.txt", 1, "++ not a header"),
         ("a.txt", 2, "second"),
         ("a.txt", 11, "third"),

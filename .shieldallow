@@ -1,0 +1,7 @@
+# Находки в истории git, которые уже разобраны (их пропускает secret_scanner --history).
+# Формат: коммит:файл:строка  # почему это не опасно
+# Настоящий секрет сначала замените на новый и только потом добавляйте сюда.
+
+# Папка .venv случайно попала в коммит, потом её удалили. Это примеры из документации pip.
+1a54e452c170:.venv/Lib/site-packages/pip/_internal/cli/cmdoptions.py:303  # user:passwd
+1a54e452c170:.venv/Lib/site-packages/pip/_vendor/urllib3/util/url.py:148  # username:password
