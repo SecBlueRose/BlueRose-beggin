@@ -74,6 +74,29 @@ func TestWebFiles(t *testing.T) {
 	}
 }
 
+// Странице разрешены свои скрипты и стили, а ответы API остаются под строгим запретом.
+func TestWebContentSecurityPolicy(t *testing.T) {
+	h := newWebHandler(t)
+	csp := func(path string) string {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		return rec.Header().Get("Content-Security-Policy")
+	}
+
+	page := csp("/")
+	for _, want := range []string{"default-src 'none'", "script-src 'self'", "style-src 'self'", "connect-src 'self'"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page CSP %q does not contain %q", page, want)
+		}
+	}
+	if strings.Contains(page, "unsafe") {
+		t.Errorf("page CSP must not allow inline code: %q", page)
+	}
+	if api := csp("/api/v1/system"); strings.Contains(api, "script-src") || !strings.Contains(api, "default-src 'none'") {
+		t.Errorf("API CSP must stay strict: %q", api)
+	}
+}
+
 // Попытки выйти из папки сайта через ".." не должны показать чужой файл.
 func TestWebPathTraversal(t *testing.T) {
 	h := newWebHandler(t)

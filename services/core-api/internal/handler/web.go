@@ -4,7 +4,25 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
+	"strings"
 )
+
+// webCSP — Content-Security-Policy для страниц дашборда: список того, что
+// браузеру разрешено загружать. Это защита от XSS: даже если злоумышленник
+// вставит в страницу свой <script>, браузер его не выполнит.
+//
+// 'self' — только файлы с нашего же сервера. Поэтому в HTML нельзя писать
+// код внутри <script>...</script> и стили в атрибуте style="...".
+var webCSP = strings.Join([]string{
+	"default-src 'none'",     // всё, что не перечислено ниже, запрещено
+	"script-src 'self'",      // файлы .js
+	"style-src 'self'",       // файлы .css
+	"img-src 'self'",         // картинки и иконка вкладки
+	"connect-src 'self'",     // запросы fetch() к нашему API
+	"base-uri 'none'",        // нельзя подменить базовый адрес ссылок
+	"form-action 'none'",     // формы отправляет только наш JS через fetch()
+	"frame-ancestors 'none'", // страницу нельзя встроить в чужой сайт
+}, "; ")
 
 // webHandler отдаёт файлы веб-дашборда (HTML, CSS, JS) из папки dir.
 //
@@ -23,6 +41,9 @@ func webHandler(dir string) http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		// middleware.SecurityHeaders уже поставил строгий CSP для API
+		// («запрещено всё»). Для файлов сайта заменяем его на свой.
+		w.Header().Set("Content-Security-Policy", webCSP)
 		files.ServeHTTP(w, r)
 	})
 }
