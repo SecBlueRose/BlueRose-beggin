@@ -2,6 +2,7 @@
 // и следит за связью с сервером.
 
 import { api, clearToken, events, getToken, isValidToken, setToken } from './api.js';
+import { containersPanel } from './containers.js';
 import { secretsPanel } from './secrets.js';
 import { systemPanel } from './system.js';
 
@@ -15,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const panels = {
   system: systemPanel,
   secrets: secretsPanel,
-  containers: null,
+  containers: containersPanel,
 };
 let current = '';
 
@@ -24,7 +25,7 @@ function showPanel() {
   const wanted = location.hash.slice(1); // "#secrets" → "secrets"
   const next = Object.hasOwn(panels, wanted) ? wanted : 'system';
 
-  panels[current]?.hide();
+  panels[current]?.hide(); // при первом запуске current пуст, закрывать нечего
   current = next;
 
   for (const name of Object.keys(panels)) {
@@ -39,7 +40,7 @@ function showPanel() {
       link.removeAttribute('aria-current');
     }
   }
-  panels[current]?.show();
+  panels[current].show();
 }
 
 // Клик по меню меняет адрес, а браузер сообщает об этом событием hashchange.

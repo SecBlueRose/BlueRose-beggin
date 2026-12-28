@@ -234,3 +234,27 @@ textarea.input { height: auto; padding: 5px 8px; resize: vertical; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* --- Раздел «Контейнеры»: логи --- */
+.logs { margin-top: 20px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.logs-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+  background: var(--bg-panel);
+}
+.logs-header h3 { overflow-wrap: anywhere; }
+.logs-header .muted { margin-right: auto; }
+.logs-tail { width: auto; }
+.logs .error-text:not(:empty) { padding: 6px 10px; }
+.logs-output {
+  height: 45vh;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.log-line.stderr { color: var(--error); }
